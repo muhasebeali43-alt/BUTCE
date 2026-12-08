@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CepteBütçe - v105 (Google Tam Sürüm 2)</title>
+    <title>CepteBütçe - v106</title>
     <!-- Cüzdan Simge -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 4h10v3H7z' fill='%2381c784' stroke='%232c2c2c' stroke-width='1.5'/><rect x='3' y='7' width='18' height='14' rx='3' fill='%23a0522d' stroke='%232c2c2c' stroke-width='1.5'/><path d='M17 11h4v6h-4z' fill='%238b4513' stroke='%232c2c2c' stroke-width='1.5'/><circle cx='19' cy='14' r='1' fill='%23ffd700'/></svg>">
     
@@ -18,7 +18,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         .bg-pattern { background-image: radial-gradient(rgba(204, 255, 0, 0.08) 1px, transparent 1px); background-size: 20px 20px; }
         .bg-fund-pattern { background-image: radial-gradient(rgba(139, 92, 246, 0.15) 1px, transparent 1px); background-size: 20px 20px; }
-        .bg-tefas-pattern { background-image: radial-gradient(rgba(59, 130, 246, 0.15) 1px, transparent 1px); background-size: 20px 20px; }
+        .bg-earn-pattern { background-image: radial-gradient(rgba(45, 212, 191, 0.15) 1px, transparent 1px); background-size: 20px 20px; }
     </style>
 </head>
 <body class="flex justify-center items-center min-h-[100dvh] bg-[#0b0b0e] p-0 sm:p-4">
@@ -81,13 +81,12 @@
                 <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
                 <span class="text-[9px] sm:text-[10px] font-medium">Portföyüm</span>
             </button>
-            <button onclick="changeTab('tefas_wallet')" id="tab-tefas_wallet" class="flex flex-col items-center space-y-0.5 text-zinc-500 hover:text-zinc-300 transition flex-1 relative">
-                <div class="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full animate-pulse"></div>
-                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                <span class="text-[9px] sm:text-[10px] font-semibold">TEFAS Fon</span>
+            <button onclick="changeTab('earn')" id="tab-earn" class="flex flex-col items-center space-y-0.5 text-zinc-500 hover:text-zinc-300 transition flex-1">
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                <span class="text-[9px] sm:text-[10px] font-semibold">Kazanç</span>
             </button>
             <button onclick="changeTab('settings')" id="tab-settings" class="flex flex-col items-center space-y-0.5 text-zinc-500 hover:text-zinc-300 transition flex-1">
-                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756.2924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                 <span class="text-[9px] sm:text-[10px] font-medium">Ayarlar</span>
             </button>
         </div>
@@ -115,31 +114,6 @@
                     </select>
                 </div>
                 <button onclick="saveModalData()" class="w-full bg-[#ccff00] hover:bg-[#b3e600] text-black font-bold py-3.5 rounded-2xl text-xs transition shadow-lg shadow-[#ccff00]/10">Kaydet</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- TEFAS FON EKLEME MODALI -->
-    <div id="tefas-add-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden justify-center items-center z-50 p-4">
-        <div class="bg-[#18181c] w-full max-w-md rounded-3xl border border-zinc-800 p-6 space-y-4 shadow-2xl">
-            <div class="flex justify-between items-center">
-                <h3 id="tefas-modal-title" class="text-base font-bold text-white">Fon Ekle / Alım Yap</h3>
-                <button onclick="closeTefasModal()" class="w-7 h-7 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white text-xs">✕</button>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Fon Kodu (Örn: YTD, TCD, AFT)</label>
-                    <input type="text" id="t-kod" placeholder="Örn: YTD" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs uppercase outline-none focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Eklenecek Lot / Pay Adedi</label>
-                    <input type="number" step="any" id="t-adet" placeholder="0" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Alış Maliyet Fiyatı (Birim ₺) <span class="text-zinc-500">(Boş bırakılabilir)</span></label>
-                    <input type="number" step="any" id="t-maliyet" placeholder="Boş bırakılabilir" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-blue-500">
-                </div>
-                <button id="btn-save-tefas" onclick="saveTefasFon()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3.5 rounded-2xl text-xs transition shadow-lg shadow-blue-500/20">Fonu Kaydet / Lot Ekle</button>
             </div>
         </div>
     </div>
@@ -233,12 +207,12 @@
         let state = savedData || {
             transactions: [],
             funds: { currentBalance: 769905, principal: 761167, history: [] },
-            tefasPortfoy: [],
+            earnings: [],
             pin: "",
             lastUpdated: Date.now()
         };
 
-        if(!state.tefasPortfoy) state.tefasPortfoy = [];
+        if(!state.earnings) state.earnings = [];
         if(!state.funds) state.funds = { currentBalance: 769905, principal: 761167, history: [] };
         if(state.funds.principal === undefined) state.funds.principal = 761167;
         if(!state.funds.history) state.funds.history = [];
@@ -269,7 +243,6 @@
         
         let editingTxId = null;
         let editingHistoryId = null;
-        let editingTefasIndex = null;
 
         function resetInactivityTimer() {
             if (!state.pin || !sessionStorage.getItem('cep_unlocked')) return;
@@ -322,7 +295,7 @@
                         let cloudData = doc.data();
                         if (cloudData && cloudData.transactions && cloudData.transactions.length >= state.transactions.length) {
                             state = cloudData;
-                            if(!state.tefasPortfoy) state.tefasPortfoy = [];
+                            if(!state.earnings) state.earnings = [];
                             if(!state.funds) state.funds = { currentBalance: 769905, principal: 761167, history: [] };
                             localStorage.setItem('cep_butce_excel_v105', JSON.stringify(state));
                             checkLock();
@@ -344,7 +317,7 @@
                         if (cloudData && cloudData.transactions && cloudData.transactions.length > state.transactions.length) {
                             isSyncingFromCloud = true;
                             state = cloudData;
-                            if(!state.tefasPortfoy) state.tefasPortfoy = [];
+                            if(!state.earnings) state.earnings = [];
                             localStorage.setItem('cep_butce_excel_v105', JSON.stringify(state));
                             checkLock();
                             renderView();
@@ -387,7 +360,7 @@
 
         function changeTab(tab) {
             currentTab = tab;
-            const tabOrder = ['home', 'income', 'expense', 'fund', 'tefas_wallet', 'settings'];
+            const tabOrder = ['home', 'income', 'expense', 'fund', 'earn', 'settings'];
             tabOrder.forEach(t => {
                 let el = document.getElementById(`tab-${t}`);
                 if(!el) return;
@@ -395,7 +368,7 @@
                     if(t === 'income') el.className = "flex flex-col items-center space-y-0.5 text-[#10b981] transition flex-1 scale-105";
                     else if(t === 'expense') el.className = "flex flex-col items-center space-y-0.5 text-[#ef4444] transition flex-1 scale-105";
                     else if(t === 'fund') el.className = "flex flex-col items-center space-y-0.5 text-[#8b5cf6] transition flex-1 scale-105";
-                    else if(t === 'tefas_wallet') el.className = "flex flex-col items-center space-y-0.5 text-blue-400 transition flex-1 scale-105";
+                    else if(t === 'earn') el.className = "flex flex-col items-center space-y-0.5 text-teal-400 transition flex-1 scale-105";
                     else el.className = "flex flex-col items-center space-y-0.5 text-[#ccff00] transition flex-1 scale-105";
                 } else {
                     el.className = "flex flex-col items-center space-y-0.5 text-zinc-500 hover:text-zinc-300 transition flex-1";
@@ -435,105 +408,103 @@
         }
 
         // ==========================================
-        // V105: GOOGLE SUNUCU MODU (GELİŞMİŞ YAKALAMA)
+        // V106: FON / VADELİ HESAP KAZANÇ HESAPLAYICI
+        // Formül: brüt = anapara × yıllık faiz × gün / 365
+        //         stopaj = brüt × stopaj oranı
+        //         net = brüt − stopaj  (kuruşlar her adımda yuvarlanır)
         // ==========================================
-        
-        // YENİ OLUŞTURDUĞUN LİNK BURAYA EKLENDİ:
-        const GOOGLE_API_URL = "https://script.google.com/macros/s/AKfycbxi_zumhR0KDdu1SEuM3f6beigMGE7NhLlaHlaxeymcbLkMxjxWRi_lxK0woYF8MKmVBg/exec"; 
-        
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        let earnForm = { name: '', principal: '', days: '', rate: '', stopaj: '17.5' };
 
-        async function fetchWithTimeout(url, timeout = 10000) {
-            const controller = new AbortController();
-            const id = setTimeout(() => controller.abort(), timeout);
-            try {
-                const response = await fetch(url, { 
-                    signal: controller.signal, 
-                    cache: 'no-store',
-                    redirect: 'follow' 
-                });
-                clearTimeout(id);
-                return response;
-            } catch (err) {
-                clearTimeout(id);
-                throw err;
-            }
+        function round2(n) { return Math.round(n * 100 + 1e-6) / 100; }
+
+        function calcEarning(principal, dayCount, ratePct, stopajPct) {
+            let gross = round2(principal * (ratePct / 100) * dayCount / 365);
+            let tax = round2(gross * (stopajPct / 100));
+            let net = round2(gross - tax);
+            return { gross, tax, net, total: round2(principal + net) };
         }
 
-        async function getPriceForFund(kod) {
-             if (GOOGLE_API_URL === "BURAYA_KOPYALADIGIN_URL_GELECEK" || GOOGLE_API_URL === "") {
-                throw new Error("Lütfen Apps Script Linkini kod içine yapıştırın!");
-            }
+        function fmt2(n) { return n.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
-            try {
-                let response = await fetchWithTimeout(GOOGLE_API_URL + "?kod=" + kod, 9000);
-                let text = await response.text(); 
-
-                try {
-                    let json = JSON.parse(text);
-                    if (json.fiyat) {
-                        return json.fiyat;
-                    } else {
-                        throw new Error(json.error || "Fiyat okunamadı.");
-                    }
-                } catch (parseError) {
-                    console.error("Gelen yanıt JSON değil:", text.substring(0, 200));
-                    throw new Error("Lütfen Apps Script kodunu kaydedip 'Yeni Sürüm' olarak dağıttığınıza emin olun. Link doğru ama kod yanlış bağlanıyor.");
-                }
-            } catch (err) {
-                throw new Error(err.message || "Bağlantı koptu.");
-            }
+        function readEarnForm() {
+            earnForm.name = (document.getElementById('e-name') || {}).value || '';
+            earnForm.principal = (document.getElementById('e-principal') || {}).value || '';
+            earnForm.days = (document.getElementById('e-days') || {}).value || '';
+            earnForm.rate = (document.getElementById('e-rate') || {}).value || '';
+            earnForm.stopaj = (document.getElementById('e-stopaj') || {}).value || '';
         }
 
-        async function fetchAllTefasPrices() {
-            if(!state.tefasPortfoy || state.tefasPortfoy.length === 0) {
-                alert("Portföyünüzde fon bulunmuyor.");
+        function getEarnValues() {
+            let p = parseFloat(earnForm.principal), d = parseInt(earnForm.days, 10);
+            let r = parseFloat(earnForm.rate), s = parseFloat(earnForm.stopaj);
+            if (isNaN(s)) s = 0;
+            if (isNaN(p) || isNaN(d) || isNaN(r) || p <= 0 || d <= 0 || r < 0 || s < 0 || s > 100) return null;
+            return { p, d, r, s };
+        }
+
+        function onEarnInput() {
+            readEarnForm();
+            updateEarnResult();
+        }
+
+        function setStopaj(v) {
+            let el = document.getElementById('e-stopaj');
+            if (el) el.value = v;
+            onEarnInput();
+        }
+
+        function updateEarnResult() {
+            let set = (id, txt) => { let el = document.getElementById(id); if (el) el.innerText = txt; };
+            let v = getEarnValues();
+            if (!v) {
+                ['e-gross', 'e-tax', 'e-net', 'e-total', 'e-daily', 'e-period-pct', 'e-annual-pct', 'e-enddate'].forEach(id => set(id, '—'));
+                let saveBtn = document.getElementById('e-save-btn');
+                if (saveBtn) saveBtn.disabled = true;
                 return;
             }
+            let c = calcEarning(v.p, v.d, v.r, v.s);
+            let end = new Date(currentSystemDate.getTime() + v.d * 86400000);
+            set('e-gross', fmt2(c.gross) + ' ₺');
+            set('e-tax', '-' + fmt2(c.tax) + ' ₺');
+            set('e-net', fmt2(c.net) + ' ₺');
+            set('e-total', fmt2(c.total) + ' ₺');
+            set('e-daily', fmt2(c.net / v.d) + ' ₺');
+            set('e-period-pct', '%' + (c.net / v.p * 100).toFixed(2));
+            set('e-annual-pct', '%' + (c.net / v.p * 365 / v.d * 100).toFixed(2));
+            set('e-enddate', `${end.getDate()} ${months[end.getMonth()]} ${end.getFullYear()}`);
+            let saveBtn = document.getElementById('e-save-btn');
+            if (saveBtn) saveBtn.disabled = false;
+        }
 
-            let btn = document.getElementById('tefas-update-btn');
-            if(btn) { btn.disabled = true; }
+        function saveEarning() {
+            readEarnForm();
+            let v = getEarnValues();
+            if (!v) { alert('Anapara, gün ve faiz oranını girin.'); return; }
+            let c = calcEarning(v.p, v.d, v.r, v.s);
+            state.earnings.push({
+                id: Date.now(),
+                name: earnForm.name.trim() || 'Hesaplama',
+                principal: v.p, days: v.d, rate: v.r, stopaj: v.s,
+                gross: c.gross, tax: c.tax, net: c.net,
+                createdAt: currentSystemDate.toISOString().split('T')[0]
+            });
+            saveState(); renderView();
+        }
 
-            let count = 0;
-            let errors = [];
-            let lastDetailedError = "";
+        function loadEarning(id) {
+            let e = state.earnings.find(x => x.id === id);
+            if (!e) return;
+            earnForm = { name: e.name, principal: String(e.principal), days: String(e.days), rate: String(e.rate), stopaj: String(e.stopaj) };
+            renderView();
+            let view = document.getElementById('app-view');
+            if (view) view.scrollTop = 0;
+        }
 
-            try {
-                for (let i = 0; i < state.tefasPortfoy.length; i++) {
-                    let fon = state.tefasPortfoy[i];
-                    let kod = fon.kod.toUpperCase();
-                    
-                    if(btn) { btn.innerText = `⏳ [${i+1}/${state.tefasPortfoy.length}] ${kod} (v105)...`; }
-                    
-                    try {
-                        let price = await getPriceForFund(kod);
-                        if(price && !isNaN(price)) {
-                            fon.current_price = price;
-                            count++;
-                        } else {
-                            errors.push(kod);
-                        }
-                    } catch(e) {
-                        errors.push(kod);
-                        lastDetailedError = e.message;
-                    }
-                    
-                    if (i < state.tefasPortfoy.length - 1) { await sleep(1000); }
-                }
-
-                if(count > 0) {
-                    saveState(); renderView();
-                    let msg = `✅ Başarılı! ${count} adet fon güncellendi.`;
-                    if(errors.length > 0) msg += `\n⚠️ Çekilemeyen: ${errors.join(', ')}`;
-                    alert(msg);
-                } else {
-                    alert(`⚠️ Taraması Başarısız Oldu.\n\nHata Alınan Fonlar: ${errors.join(', ')}\n\nSebep: ${lastDetailedError}`);
-                }
-
-            } catch(e) {
-                alert("Beklenmeyen Hata: " + e.message);
-            } finally {
-                if(btn) { btn.innerText = "🔄 Fiyatları Çek"; btn.disabled = false; }
+        function deleteEarning(id) {
+            if (confirm('Bu hesaplama silinsin mi?')) {
+                state.earnings = state.earnings.filter(x => x.id !== id);
+                saveState(); renderView();
             }
         }
         // ==========================================
@@ -607,7 +578,7 @@
                             <button onclick="openModal('Gelir')" class="bg-[#18181c] hover:bg-[#202025] border border-zinc-800/80 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition group"><div class="w-8 h-8 rounded-full bg-[#10b981]/10 text-[#10b981] flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">+</div><span class="text-[10px] font-bold text-white">Gelir</span></button>
                             <button onclick="openModal('Gider')" class="bg-[#18181c] hover:bg-[#202025] border border-zinc-800/80 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition group"><div class="w-8 h-8 rounded-full bg-[#ef4444]/10 text-[#ef4444] flex items-center justify-center font-bold text-lg group-hover:scale-110 transition">-</div><span class="text-[10px] font-bold text-white">Gider</span></button>
                             <button onclick="changeTab('fund')" class="bg-[#18181c] hover:bg-[#202025] border border-zinc-800/80 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition group"><div class="w-8 h-8 rounded-full bg-[#8b5cf6]/10 text-[#8b5cf6] flex items-center justify-center text-sm group-hover:scale-110 transition">📈</div><span class="text-[10px] font-bold text-white">Portföy</span></button>
-                            <button onclick="changeTab('tefas_wallet')" class="bg-[#18181c] hover:bg-[#202025] border border-zinc-800/80 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition group relative"><div class="absolute top-2 right-2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-ping"></div><div class="w-8 h-8 rounded-full bg-blue-500/10 text-blue-400 flex items-center justify-center text-sm group-hover:scale-110 transition">🌐</div><span class="text-[10px] font-bold text-white">TEFAS</span></button>
+                            <button onclick="changeTab('earn')" class="bg-[#18181c] hover:bg-[#202025] border border-zinc-800/80 p-3 rounded-2xl flex flex-col items-center justify-center space-y-1.5 transition group"><div class="w-8 h-8 rounded-full bg-teal-500/10 text-teal-400 flex items-center justify-center text-sm group-hover:scale-110 transition">🧮</div><span class="text-[10px] font-bold text-white">Kazanç</span></button>
                         </div>
 
                         <div class="pt-2">
@@ -632,88 +603,91 @@
                     </div>
                 `;
             } 
-            else if (currentTab === 'tefas_wallet') {
-                let toplamMaliyet = 0, toplamGuncelDeger = 0;
-                state.tefasPortfoy.forEach(fon => {
-                    toplamMaliyet += fon.adet * fon.maliyet_fiyat;
-                    toplamGuncelDeger += fon.adet * (fon.current_price !== undefined ? fon.current_price : fon.maliyet_fiyat);
-                });
-                let netKz = toplamGuncelDeger - toplamMaliyet;
-                let netKzYuzde = toplamMaliyet > 0 ? (netKz / toplamMaliyet) * 100 : 0;
+            else if (currentTab === 'earn') {
+                let savedNetTotal = state.earnings.reduce((a, b) => a + b.net, 0);
+                let stopajChips = ['17.5', '15', '10', '0'].map(v =>
+                    `<button type="button" onclick="setStopaj('${v}')" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold transition">%${v.replace('.', ',')}</button>`
+                ).join('');
 
                 container.innerHTML = `
                     <div class="space-y-5 max-w-xl mx-auto pb-6">
-                        <div class="flex justify-between items-center px-1">
+                        <div class="px-1">
+                            <h2 class="text-base sm:text-lg font-bold text-white">🧮 Fon & Vadeli Hesap Kazancı</h2>
+                            <p class="text-[10px] text-zinc-400 mt-0.5">Anapara, gün ve yıllık faiz oranını gir; stopaj düşülmüş net getiriyi gör.</p>
+                        </div>
+
+                        <div class="bg-[#18181c] border border-zinc-800/80 rounded-3xl p-5 space-y-3">
                             <div>
-                                <h2 class="text-base sm:text-lg font-bold text-white flex items-center space-x-2"><span>🌐 TEFAS Akıllı Fon Portföyü</span></h2>
-                                <p class="text-[10px] text-zinc-400 mt-0.5">Fiyatlar Google sunucularından çekilir.</p>
+                                <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Hesap adı <span class="text-zinc-500">(isteğe bağlı)</span></label>
+                                <input type="text" id="e-name" value="${esc(earnForm.name)}" oninput="onEarnInput()" placeholder="Örn: Banka vadeli, Para piyasası fonu" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-teal-400">
                             </div>
-                            <div class="flex space-x-2">
-                                <button onclick="fetchAllTefasPrices()" id="tefas-update-btn" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-3 py-2.5 rounded-xl text-xs transition shadow-lg shadow-emerald-500/20">🔄 Fiyatları Çek</button>
-                                <button onclick="openTefasModal()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-3 py-2.5 rounded-xl text-xs transition shadow-lg shadow-blue-500/20">+ Fon Ekle</button>
+                            <div>
+                                <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Anapara (₺)</label>
+                                <input type="number" inputmode="decimal" step="any" id="e-principal" value="${esc(earnForm.principal)}" oninput="onEarnInput()" placeholder="1100000" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-teal-400">
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Valör / vade (gün)</label>
+                                    <input type="number" inputmode="numeric" id="e-days" value="${esc(earnForm.days)}" oninput="onEarnInput()" placeholder="35" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-teal-400">
+                                </div>
+                                <div>
+                                    <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Yıllık faiz oranı (%)</label>
+                                    <input type="number" inputmode="decimal" step="any" id="e-rate" value="${esc(earnForm.rate)}" oninput="onEarnInput()" placeholder="37.75" class="w-full bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-teal-400">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[11px] text-zinc-400 font-semibold mb-1 block">Stopaj oranı (%)</label>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" inputmode="decimal" step="any" id="e-stopaj" value="${esc(earnForm.stopaj)}" oninput="onEarnInput()" class="w-24 bg-[#121215] border border-zinc-800 rounded-2xl p-3 text-white text-xs outline-none focus:border-teal-400">
+                                    <div class="flex flex-wrap gap-1.5">${stopajChips}</div>
+                                </div>
+                                <p class="text-[10px] text-zinc-500 mt-1.5">Stopaj oranı ürüne ve vadeye göre değişir; ürününüzün güncel oranını yazın.</p>
                             </div>
                         </div>
 
-                        <div class="bg-gradient-to-br from-[#0c1a2e] to-[#121217] bg-tefas-pattern p-6 rounded-[28px] border border-blue-500/30 shadow-xl space-y-5 relative overflow-hidden">
-                            <div class="flex justify-between items-start relative z-10">
-                                <div class="space-y-1">
-                                    <div class="text-[10px] font-extrabold tracking-widest text-blue-400 uppercase">TOPLAM PORTFÖY DEĞERİ</div>
-                                    <div class="text-3xl sm:text-4xl font-extrabold text-white">${toplamGuncelDeger.toLocaleString('tr-TR', {maximumFractionDigits: 2})} ₺</div>
-                                </div>
+                        <div class="bg-gradient-to-br from-[#0b2623] to-[#121217] bg-earn-pattern p-6 rounded-[28px] border border-teal-400/30 shadow-xl space-y-5">
+                            <div class="space-y-1">
+                                <div class="text-[10px] font-extrabold tracking-widest text-teal-400 uppercase">NET GETİRİ (STOPAJ SONRASI)</div>
+                                <div id="e-net" class="text-3xl sm:text-4xl font-extrabold text-white">—</div>
+                                <div class="text-[11px] text-zinc-400">Vade sonu: <span id="e-enddate" class="text-zinc-200 font-semibold">—</span></div>
                             </div>
-                            <div class="grid grid-cols-2 gap-3 pt-4 border-t border-blue-500/20 relative z-10">
-                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl border border-blue-500/10">
-                                    <div class="text-[10px] font-bold text-zinc-400">YATIRILAN MALİYET</div>
-                                    <div class="text-sm font-bold text-white mt-1">${toplamMaliyet.toLocaleString('tr-TR', {maximumFractionDigits: 2})} ₺</div>
-                                </div>
-                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl border border-blue-500/10">
-                                    <div class="text-[10px] font-bold text-zinc-400">NET KÂR / ZARAR</div>
-                                    <div class="text-sm font-bold ${netKz >= 0 ? 'text-emerald-400' : 'text-red-400'} mt-1">
-                                        ${netKz >= 0 ? '+' : ''}${netKz.toLocaleString('tr-TR', {maximumFractionDigits: 2})} ₺ (%${netKzYuzde.toFixed(2)})
-                                    </div>
-                                </div>
+                            <div class="grid grid-cols-2 gap-3 pt-4 border-t border-teal-400/20">
+                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl"><div class="text-[10px] font-bold text-zinc-400">BRÜT GETİRİ</div><div id="e-gross" class="text-sm font-bold text-white mt-1">—</div></div>
+                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl"><div class="text-[10px] font-bold text-zinc-400">STOPAJ KESİNTİSİ</div><div id="e-tax" class="text-sm font-bold text-red-400 mt-1">—</div></div>
+                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl col-span-2"><div class="text-[10px] font-bold text-zinc-400">VADE SONUNDA HESABA GEÇECEK TOPLAM</div><div id="e-total" class="text-lg font-extrabold text-teal-300 mt-1">—</div></div>
+                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl"><div class="text-[10px] font-bold text-zinc-400">GÜNLÜK NET GETİRİ</div><div id="e-daily" class="text-sm font-bold text-white mt-1">—</div></div>
+                                <div class="bg-[#121215]/60 p-3.5 rounded-2xl"><div class="text-[10px] font-bold text-zinc-400">NET ORAN (DÖNEM / YILLIK)</div><div class="text-sm font-bold text-white mt-1"><span id="e-period-pct">—</span> / <span id="e-annual-pct">—</span></div></div>
                             </div>
+                            <button id="e-save-btn" onclick="saveEarning()" class="w-full bg-teal-500 hover:bg-teal-400 disabled:opacity-40 text-black font-bold py-3.5 rounded-2xl text-xs transition shadow-lg shadow-teal-500/20">Hesaplamayı Kaydet</button>
                         </div>
 
                         <div class="space-y-3">
-                            <h3 class="text-[11px] font-extrabold text-zinc-400 tracking-wider uppercase px-1">Fon Listesi (${state.tefasPortfoy.length})</h3>
-                            <div class="space-y-2.5">
-                                ${state.tefasPortfoy.length === 0 ? '<p class="text-zinc-500 text-xs text-center py-8">Henüz fon eklenmemiş.</p>' : 
-                                    state.tefasPortfoy.map((f, index) => {
-                                        let currPrice = f.current_price !== undefined ? f.current_price : f.maliyet_fiyat;
-                                        let maliyet = f.adet * f.maliyet_fiyat;
-                                        let guncel = f.adet * currPrice;
-                                        let kzTL = guncel - maliyet;
-                                        let isPos = kzTL >= 0;
-
-                                        return `
-                                        <div class="bg-[#18181c] border border-zinc-800/80 p-4 rounded-2xl flex justify-between items-center relative overflow-hidden">
-                                            <div class="absolute left-0 top-0 bottom-0 w-1 ${isPos ? 'bg-emerald-500/50' : 'bg-red-500/50'}"></div>
-                                            <div class="pl-2 flex-1">
-                                                <div class="flex items-center space-x-2">
-                                                    <div class="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-400 font-extrabold text-xs flex items-center justify-center">${f.kod}</div>
-                                                    <div>
-                                                        <div class="text-sm font-bold text-white">${f.adet.toLocaleString('tr-TR')} Pay</div>
-                                                        <div class="text-[10px] text-zinc-500">Maliyet: ${f.maliyet_fiyat.toFixed(4)} ₺ · Güncel: <span class="text-emerald-400 font-bold">${currPrice.toFixed(4)} ₺</span></div>
-                                                    </div>
-                                                </div>
+                            <div class="flex justify-between items-center px-1">
+                                <h3 class="text-[11px] font-extrabold text-zinc-400 tracking-wider uppercase">Kayıtlı Hesaplamalar (${state.earnings.length})</h3>
+                                ${state.earnings.length > 0 ? `<span class="text-[11px] font-bold text-teal-400">Toplam net: +${fmt2(savedNetTotal)} ₺</span>` : ''}
+                            </div>
+                            <div class="space-y-2">
+                                ${state.earnings.length === 0 ? '<p class="text-zinc-500 text-xs text-center py-6">Henüz kayıtlı hesaplama yok.</p>' :
+                                    state.earnings.slice().reverse().map(e => `
+                                    <div class="bg-[#18181c] border border-zinc-800/80 p-4 rounded-2xl flex justify-between items-center">
+                                        <div class="min-w-0 pr-2">
+                                            <div class="text-sm font-bold text-white truncate">${esc(e.name)}</div>
+                                            <div class="text-[10px] text-zinc-500 mt-0.5">${fmt2(e.principal)} ₺ · ${e.days} gün · %${e.rate} · stopaj %${e.stopaj}</div>
+                                        </div>
+                                        <div class="flex items-center space-x-2 shrink-0">
+                                            <div class="text-right pr-1">
+                                                <div class="text-sm font-bold text-teal-400">+${fmt2(e.net)} ₺</div>
+                                                <div class="text-[10px] text-zinc-500">brüt ${fmt2(e.gross)} ₺</div>
                                             </div>
-                                            <div class="flex items-center space-x-2">
-                                                <div class="text-right pr-2">
-                                                    <div class="text-sm font-bold text-white">${guncel.toLocaleString('tr-TR', {maximumFractionDigits: 2})} ₺</div>
-                                                    <div class="text-[11px] font-bold ${isPos ? 'text-emerald-400' : 'text-red-400'}">${isPos ? '+' : ''}${kzTL.toLocaleString('tr-TR', {maximumFractionDigits: 2})} ₺</div>
-                                                </div>
-                                                <div class="flex flex-col space-y-1">
-                                                    <button onclick="editTefasFon(${index})" class="w-7 h-7 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs font-bold">✏️</button>
-                                                    <button onclick="deleteTefasFon(${index})" class="w-7 h-7 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 flex items-center justify-center text-xs font-bold">✕</button>
-                                                </div>
-                                            </div>
-                                        </div>`;
-                                    }).join('')}
+                                            <button onclick="loadEarning(${e.id})" class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center text-xs transition">✏️</button>
+                                            <button onclick="deleteEarning(${e.id})" class="w-8 h-8 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 flex items-center justify-center text-xs transition">✕</button>
+                                        </div>
+                                    </div>`).join('')}
                             </div>
                         </div>
                     </div>
                 `;
+                updateEarnResult();
             }
             else if (currentTab === 'income') {
                 let gelirList = monthTx.filter(t => t.type === 'Gelir' || t.category === 'Fondan Çek');
@@ -785,80 +759,6 @@
                     </div>`;
             }
         }
-
-        // TEFAS İşlemleri
-        function openTefasModal() {
-            editingTefasIndex = null;
-            document.getElementById('tefas-modal-title').innerText = "Fon Ekle / Alım Yap";
-            document.getElementById('t-kod').value = '';
-            document.getElementById('t-adet').value = '';
-            document.getElementById('t-maliyet').value = '';
-            document.getElementById('tefas-add-modal').style.display = 'flex';
-        }
-        function closeTefasModal() {
-            editingTefasIndex = null;
-            document.getElementById('tefas-add-modal').style.display = 'none';
-        }
-
-        function editTefasFon(index) {
-            let f = state.tefasPortfoy[index];
-            if(!f) return;
-            editingTefasIndex = index;
-            document.getElementById('tefas-modal-title').innerText = "Fonu Düzenle";
-            document.getElementById('t-kod').value = f.kod;
-            document.getElementById('t-adet').value = f.adet;
-            document.getElementById('t-maliyet').value = f.maliyet_fiyat;
-            document.getElementById('tefas-add-modal').style.display = 'flex';
-        }
-
-        async function saveTefasFon() {
-            let kod = document.getElementById('t-kod').value.trim().toUpperCase();
-            let adet = parseFloat(document.getElementById('t-adet').value);
-            let maliyet = parseFloat(document.getElementById('t-maliyet').value);
-            if(!kod || isNaN(adet)) { alert('Lütfen fon kodu ve adet girin.'); return; }
-            
-            let btnEl = document.getElementById('btn-save-tefas');
-            
-            if(isNaN(maliyet)) {
-                try {
-                    if(btnEl) { btnEl.innerText = "⏳ Ağda Aranıyor..."; btnEl.disabled = true; }
-                    let foundPrice = await getPriceForFund(kod);
-                    if(foundPrice && !isNaN(foundPrice)) {
-                        maliyet = foundPrice;
-                    }
-                } catch(e){
-                    alert("Hata: " + e.message);
-                }
-                
-                if(isNaN(maliyet)) {
-                    if(btnEl) { btnEl.innerText = "Fonu Kaydet / Lot Ekle"; btnEl.disabled = false; }
-                    return; 
-                }
-            }
-            
-            if (editingTefasIndex !== null) {
-                let existing = state.tefasPortfoy[editingTefasIndex];
-                existing.kod = kod;
-                existing.adet = adet;
-                if(!isNaN(maliyet)) existing.maliyet_fiyat = maliyet;
-                editingTefasIndex = null;
-            } else {
-                let existing = state.tefasPortfoy.find(f => f.kod === kod);
-                if(existing) {
-                    let eskiTutar = existing.adet * existing.maliyet_fiyat;
-                    let yeniTutar = adet * maliyet;
-                    existing.adet += adet;
-                    existing.maliyet_fiyat = (eskiTutar + yeniTutar) / existing.adet;
-                } else {
-                    state.tefasPortfoy.push({ kod, adet, maliyet_fiyat: maliyet, current_price: maliyet });
-                }
-            }
-            
-            if(btnEl) { btnEl.innerText = "Fonu Kaydet / Lot Ekle"; btnEl.disabled = false; }
-            saveState(); closeTefasModal(); renderView();
-        }
-
-        function deleteTefasFon(index) { if(confirm("Bu fon silinsin mi?")) { state.tefasPortfoy.splice(index, 1); saveState(); renderView(); } }
 
         function openModal(type) {
             editingTxId = null;
