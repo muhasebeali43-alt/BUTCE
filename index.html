@@ -486,6 +486,22 @@ function migrateV2() {
     });
 }
 
+// Geçişle oluşturulan kalemler, bu ayın zaten kayıtlı hareketleriyle çift sayılıyordu: eşleşenleri "bu ay tamamlandı" yapıp hareketle bağlar
+function reconcileV3() {
+    if (state.v3) return;
+    state.v3 = true; needsSave = true;
+    let curStr = currentMonthStr(), curKey = monthKey(new Date());
+    let used = {};
+    let norm = x => String(x).trim().toLowerCase();
+    let match = (list, type) => list.forEach(it => {
+        if (it.lastPaid === curKey || it.count !== 0 || it.paid !== 0) return;
+        let tx = state.transactions.find(t => !used[t.id] && t.date === curStr && t.type === type && !t.itemId && !t.debtId && !t.earnId && norm(t.name) === norm(it.name));
+        if (tx) { used[tx.id] = true; it.lastPaid = curKey; it.paid = 1; tx.itemId = it.id; tx.itemKey = curKey; }
+    });
+    match(state.incomes, 'Gelir');
+    match(state.debts, 'Gider');
+}
+
 function normalizeState() {
     if (!state.transactions) state.transactions = [];
     if (!state.earnings) state.earnings = [];
@@ -501,6 +517,7 @@ function normalizeState() {
     if (!state.funds.history) state.funds.history = [];
     state.debts.forEach(d => { if (d.count === undefined) d.count = 1; if (d.payDay === undefined) d.payDay = 0; if (d.lastPaid === undefined) d.lastPaid = ''; if (d.paid === undefined) d.paid = 0; });
     migrateV2();
+    reconcileV3();
 }
 
 function cloudIsNewer(cloud) {
@@ -557,6 +574,7 @@ function saveState() {
 function getChronologicalMonths() {
     let s = new Set(state.transactions.map(t => t.date));
     s.add(currentMonthStr());
+    s.add(getActiveMonthString());
     return Array.from(s).sort((a, b) => parseMonthYear(a) - parseMonthYear(b));
 }
 function calculateMonthFinancials(targetMonthStr) {
@@ -783,27 +801,25 @@ function deleteTx(id) {
 // EKRAN: ANA SAYFA
 // =====================================================
 function homeHTML() {
-    let curStr = currentMonthStr();
+    let curStr = currentMonthStr(), aStr = getActiveMonthString(), isCur = aStr === curStr;
     let inOcc = state.incomes.filter(hasOcc), outOcc = state.debts.filter(hasOcc);
-    let inExp = sumMonthly(inOcc), outExp = sumMonthly(outOcc);
     let inPend = sumMonthly(inOcc.filter(isPending)), outPend = sumMonthly(outOcc.filter(isPending));
-    let st = ledgerStats(curStr);
-    let leftover = st.income + inPend - st.expense - outPend;
-    let fin = calculateMonthFinancials(curStr);
+    let fin = calculateMonthFinancials(aStr);
     let pf = portfolioInfo();
-    let inPct = inExp > 0 ? Math.min(100, st.income / inExp * 100) : 0;
-    let outPct = outExp > 0 ? Math.min(100, st.expense / outExp * 100) : 0;
+    let monthTx = state.transactions.filter(t => t.date === aStr);
+    let fonYat = monthTx.filter(t => t.category === 'Fon Yatırımı').reduce((x, t) => x + t.amount, 0);
+    let fonCek = monthTx.filter(t => t.category === 'Fondan Çek').reduce((x, t) => x + t.amount, 0);
 
     let stats = `
+    <div class="row-between"><div class="title">Aylık özet</div><div class="monthsw"><button onclick="prevMonth()">‹</button><b>${aStr}</b><button onclick="nextMonth()">›</button></div></div>
     <div class="grid stats">
-        <div class="card"><div class="title">Bu ay gelen</div><div class="value green">${fmt0(st.income)} ₺</div>
-            <div class="bar"><i style="width:${inPct}%;background:var(--green)"></i></div><div class="sub">Beklenen ${fmt0(inExp)} ₺ · bekleyen ${fmt0(inPend)} ₺</div></div>
-        <div class="card"><div class="title">Bu ay ödenen</div><div class="value orange">${fmt0(st.expense)} ₺</div>
-            <div class="bar"><i style="width:${outPct}%;background:var(--orange)"></i></div><div class="sub">Beklenen ${fmt0(outExp)} ₺ · bekleyen ${fmt0(outPend)} ₺</div></div>
-        <div class="card"><div class="title">Ay sonu tahmini kalan</div><div class="value ${leftover < 0 ? 'red' : ''}">${fmt0(leftover)} ₺</div>
-            <div class="sub">Gelen + bekleyen gelir − ödenen − bekleyen ödeme</div></div>
-        <div class="card"><div class="title">Kasa (devirli)</div><div class="value ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
-            <div class="sub">Devreden ${fmt0(fin.devreden)} ₺</div></div>
+        <div class="card"><div class="title">Bu ay gelir</div><div class="value green">${fmt0(fin.gelir)} ₺</div>
+            <div class="sub">${isCur ? 'Bekleyen gelir: ' + fmt0(inPend) + ' ₺' : 'Kayıtlı tüm gelir hareketleri'}${fonCek ? ' · fondan çekim ' + fmt0(fonCek) + ' ₺ dahil' : ''}</div></div>
+        <div class="card"><div class="title">Bu ay gider</div><div class="value orange">${fmt0(fin.gider)} ₺</div>
+            <div class="sub">${isCur ? 'Bekleyen ödeme: ' + fmt0(outPend) + ' ₺' : 'Kayıtlı tüm gider hareketleri'}${fonYat ? ' · fona yatırım ' + fmt0(fonYat) + ' ₺ dahil' : ''}</div></div>
+        <div class="card"><div class="title">Devreden</div><div class="value">${fmt0(fin.devreden)} ₺</div><div class="sub">Önceki aylardan</div></div>
+        <div class="card"><div class="title">Net kalan (devirli)</div><div class="value ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
+            <div class="sub">${isCur ? 'Ay sonu tahmini: ' + fmt0(fin.kasa + inPend - outPend) + ' ₺' : 'Devreden + gelir − gider'}</div></div>
     </div>`;
 
     let list = (kind, tone) => {
