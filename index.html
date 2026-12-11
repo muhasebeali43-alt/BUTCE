@@ -321,6 +321,22 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
   <button class="btn btn-violet w-full" onclick="saveFundBalance()">Kaydet</button>
 </div></div>
 
+<div id="emanet-modal" class="modal"><div class="sheet">
+  <div class="sheet-head"><h3 id="em-title">Emanet kaydı</h3><button class="icon-btn" onclick="closeModalEl('emanet-modal')">✕</button></div>
+  <div class="two">
+    <div class="field"><label>Kişi</label><input id="em-who" class="input" list="em-who-list" placeholder="Örn: Babam"><datalist id="em-who-list"></datalist></div>
+    <div class="field"><label>Tür</label><select id="em-kind" class="input"><option value="in">Aldım</option><option value="out">Ödedim / iade ettim</option></select></div>
+  </div>
+  <div class="field"><label>Tarih</label><input type="date" id="em-date" class="input"></div>
+  <div class="two">
+    <div class="field"><label>Altın (gram)</label><input id="em-gram" class="input" data-fmt="dec" inputmode="decimal" placeholder="Örn: 3,5" oninput="onEmanetInput('gram')"></div>
+    <div class="field"><label>Fiyat (₺ / gr)</label><input id="em-price" class="input" data-fmt="dec" inputmode="decimal" placeholder="İsteğe bağlı" oninput="onEmanetInput('price')"></div>
+  </div>
+  <div class="field"><label>Aldığım / ödediğim tutar (₺)</label><input id="em-tl" class="input" data-fmt="money" inputmode="decimal" placeholder="0" oninput="onEmanetInput('tl')"><div class="hint">Gram ile fiyatı yazarsan tutar, gram ile tutarı yazarsan fiyat otomatik hesaplanır.</div></div>
+  <div class="field"><label>Not (isteğe bağlı)</label><input id="em-note" class="input" placeholder="Örn: Aralık ayı"></div>
+  <button class="btn btn-violet w-full" onclick="saveEmanet()">Kaydet</button>
+</div></div>
+
 <div id="fundsetup-modal" class="modal"><div class="sheet">
   <div class="sheet-head"><h3>Portföyü kur / güncelle</h3><button class="icon-btn" onclick="closeModalEl('fundsetup-modal')">✕</button></div>
   <div class="hint" style="margin:-6px 0 12px">Bugüne kadar fona yatırdığın toplam tutarı ve fonun şimdiki bakiyesini gir. Kâr = bakiye − anapara olarak hesaplanır.</div>
@@ -563,6 +579,9 @@ function normalizeState() {
     if (!state.settings) state.settings = {};
     if (state.settings.openingBalance === undefined) state.settings.openingBalance = 0;
     if (state.settings.autoLedger === undefined) state.settings.autoLedger = (state.settings.autoDebtExpense !== undefined ? state.settings.autoDebtExpense : true);
+    if (!state.emanet) state.emanet = { entries: [], goldPrice: '' };
+    if (!state.emanet.entries) state.emanet.entries = [];
+    if (state.emanet.goldPrice === undefined) state.emanet.goldPrice = '';
     if (!state.compare) state.compare = [];
     while (state.compare.length < 2) state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), days: '', rate: '', stopaj: '17,5' });
     state.compare.forEach(r => { if (r.days === undefined) r.days = ''; });
@@ -962,6 +981,11 @@ function saveTx() {
 }
 function deleteTx(id) {
     if (!confirm('Hareket silinsin mi?')) return;
+    let tx = state.transactions.find(t => t.id === id);
+    if (tx && tx.itemId) {
+        let it = state.incomes.concat(state.debts).find(x => x.id === tx.itemId);
+        if (it && it.lastPaid === tx.itemKey) { it.lastPaid = ''; it.paid = Math.max(0, it.paid - 1); }
+    }
     state.transactions = state.transactions.filter(t => t.id !== id);
     saveState(); renderView();
 }
@@ -969,37 +993,30 @@ function deleteTx(id) {
 // =====================================================
 // EKRAN: ANA SAYFA (eski düzen + geri sayım + aylık liste)
 // =====================================================
-function monthListHTML(kind) {
-    let inc = kind === 'in', aStr = getActiveMonthString();
-    let k = monthsFromNow(activeYear, activeMonthIndex);
-    let rows = state.transactions.filter(t => t.date === aStr && t.type === (inc ? 'Gelir' : 'Gider')).sort((a, b) => b.id - a.id);
-    let total = rows.reduce((a, t) => a + t.amount, 0);
-    let planned = [];
-    if (k === 0) planned = coll(kind).filter(isPending).map(it => ({ it, amt: amountFor(it, curKey()) > 0 ? amountFor(it, curKey()) : curAmount(it) }));
-    else if (k > 0) planned = coll(kind).map(it => ({ it, amt: occAmount(it, k) })).filter(o => o.amt > 0);
-    planned.sort((a, b) => (a.it.payDay || 99) - (b.it.payDay || 99));
-    let planTotal = planned.reduce((a, o) => a + o.amt, 0);
-    let ledgerRows = rows.map(t => `<div class="ledger-row"><div class="nm">${esc(t.name)} <span class="sub">(${esc(t.category)})</span></div>
-        <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}">${inc ? '+' : '-'}${fmt0(t.amount)} ₺</b>
-        <button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('');
-    let plannedRows = planned.map(o => `<div class="ledger-row pending"><div class="nm">${esc(o.it.name)} <span class="sub">${o.it.payDay ? '· ayın ' + o.it.payDay + '. günü' : ''} · ${k === 0 ? 'bekliyor' : 'planlanan'}</span></div>
-        <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}" style="opacity:.8">${fmt0(o.amt)} ₺</b>
-        ${k === 0 ? `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${o.it.id})">${inc ? 'Geldi' : 'Ödendi'}</button>` : ''}</div></div>`).join('');
-    return `<div><div class="list-h ${inc ? 'g' : 'r'}"><span>${inc ? 'GELİR' : 'GİDER'} · ${aStr.toUpperCase()}</span>
-        <b>${inc ? '+' : '-'}${fmt0(total)} ₺${planTotal > 0 ? ` <span style="opacity:.7;font-weight:600">(+${fmt0(planTotal)} ${k === 0 ? 'bekleyen' : 'planlanan'})</span>` : ''}</b></div>
-        ${ledgerRows}${plannedRows}${!ledgerRows && !plannedRows ? '<div class="empty">Bu ay için kayıt yok.</div>' : ''}</div>`;
+// O ayın toplamı: bekleme yok; ayda ne varsa (kalemler + elle girilen hareketler) doğrudan yazılır.
+function actualTx(it) { let key = curKey(); return state.transactions.find(t => t.itemId === it.id && t.itemKey === key); }
+function monthTotals(y, m) {
+    let aStr = mStrOf(y, m), k = monthsFromNow(y, m), gelir = 0, gider = 0;
+    if (k < 0) {   // geçmiş ay: kayıtlı hareketler
+        state.transactions.filter(t => t.date === aStr).forEach(t => { if (t.type === 'Gelir') gelir += t.amount; else gider += t.amount; });
+        return { gelir, gider, net: gelir - gider };
+    }
+    let amt = it => { let a = occAmount(it, k); if (a <= 0) return 0; if (k === 0 && doneThisMonth(it)) { let tx = actualTx(it); if (tx) return tx.amount; } return a; };
+    state.incomes.forEach(it => { gelir += amt(it); });
+    state.debts.forEach(it => { gider += amt(it); });
+    state.transactions.filter(t => t.date === aStr && !t.itemId).forEach(t => { if (t.type === 'Gelir') gelir += t.amount; else gider += t.amount; });
+    return { gelir, gider, net: gelir - gider };
 }
 
 function homeHTML() {
     let aStr = getActiveMonthString();
-    let fin = calculateMonthFinancials(aStr), pf = portfolioInfo();
+    let mt = monthTotals(activeYear, activeMonthIndex), pf = portfolioInfo();
 
     let hero1 = `<div class="hero">
-        <div class="title">NET KALAN (DEVİRLİ) · ${aStr.toUpperCase()}</div>
-        <div class="big ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
-        <div class="line"><span>Devreden Bakiye</span><b>${fmt0(fin.devreden)} ₺</b></div>
-        <div class="line" style="cursor:pointer" onclick="changeTab('income')"><span>Bu Ay Gelir</span><b class="green">+${fmt0(fin.gelir)} ₺</b></div>
-        <div class="line" style="cursor:pointer" onclick="changeTab('debt')"><span>Bu Ay Gider</span><b class="red">-${fmt0(fin.gider)} ₺</b></div>
+        <div class="title">NET KALAN · ${aStr.toUpperCase()}</div>
+        <div class="big ${mt.net < 0 ? 'red' : ''}">${fmt0(mt.net)} ₺</div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('income')"><span>Bu Ay Gelir</span><b class="green">+${fmt0(mt.gelir)} ₺</b></div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('debt')"><span>Bu Ay Gider</span><b class="red">-${fmt0(mt.gider)} ₺</b></div>
     </div>`;
     let hero2 = `<div class="hero v" style="cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:18px" onclick="changeTab('fund')">
         <div class="row-between" style="align-items:flex-start;flex-wrap:nowrap">
@@ -1015,7 +1032,6 @@ function homeHTML() {
         <button onclick="changeTab('earn')"><i style="background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)">🧮</i><span>Kazanç</span></button>
     </div>`;
 
-    // Ek bilgi: geri sayım (ilk tasarımın altında)
     let list = (kind, tone) => coll(kind).filter(x => itemActive(x) && x.payDay > 0).map(x => { let o = nextOccInfo(x); return { it: x, next: o.date, amt: o.amount, left: daysUntil(o.date) }; })
         .sort((a, b) => a.left - b.left).map(o => {
             let it = o.it, dn = doneThisMonth(it);
@@ -1034,19 +1050,18 @@ function homeHTML() {
         <span class="row-gap"><button class="btn btn-sm" onclick="changeTab('income')">Gelirler</button><button class="btn btn-sm" onclick="changeTab('debt')">Borçlar</button></span></div>` : '';
     let colCard = (title, sub, rows, emptyMsg) => `<div class="card"><div class="card-h"><div><h3>${title}</h3><div class="sub">${sub}</div></div></div>
         <div class="cd-list">${rows || `<div class="empty">${emptyMsg}</div>`}</div></div>`;
-    let hasCd = inRows || outRows || vadeRows;
+    let empty = (state.incomes.length + state.debts.length === 0 && state.earnings.length === 0) ? `<div class="card empty">Henüz kalem yok. Gelir ve ödemelerini ekle; günleri girince geri sayım burada görünür. Planın yedeği varsa Ayarlar'dan geri yükleyebilirsin.
+        <div class="row-gap" style="justify-content:center;margin-top:14px"><button class="btn btn-primary" onclick="openItemModal('in')">＋ Gelir ekle</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme ekle</button></div></div>` : '';
 
     return `<div class="wrap stack">
         <div class="grid cols-2">${hero1}${hero2}</div>
         ${quick}
-        <div class="sec-title" style="margin-top:6px">Aylık liste · ${aStr}</div>
-        <div class="grid cols-2" style="align-items:start">${monthListHTML('in')}${monthListHTML('debt')}</div>
-        ${notice}
-        ${hasCd ? `<div class="sec-title">Geri sayım</div><div class="grid cols-3">
+        ${notice}${empty}
+        <div class="grid cols-3" style="align-items:start">
             ${colCard('Gelirler', 'Ne zaman gelecek', inRows, 'Gün girilmiş gelir yok.')}
             ${colCard('Ödemeler & borçlar', 'Ne zaman ödenecek', outRows, 'Gün girilmiş ödeme yok.')}
             ${colCard('Vadeli hesaplar', 'Vade tarihine kalan', vadeRows, 'Aktif vadeli hesap yok.')}
-        </div>` : ''}
+        </div>
     </div>`;
 }
 
@@ -1083,23 +1098,15 @@ function itemsTabHTML(kind) {
     let act = list.filter(itemActive), fin = list.filter(x => !itemActive(x));
     let noDay = act.filter(x => !x.payDay), withDay = act.filter(x => x.payDay > 0).sort((a, b) => nextOcc(a) - nextOcc(b));
     let ordered = noDay.concat(withDay);
-    let occ = list.filter(hasOcc);
-    let pend = sumMonthly(occ.filter(isPending));
-    let fn = calculateMonthFinancials(currentMonthStr());
-    let st = ledgerStats(currentMonthStr());
+    let aStr = getActiveMonthString(), isCur = aStr === currentMonthStr();
+    let mt = monthTotals(activeYear, activeMonthIndex);
+    let occ = list.filter(hasOcc), doneN = occ.filter(doneThisMonth).length;
     let stats = inc ? `
-        <div class="card"><div class="title">Bu ay beklenen gelir</div><div class="value green">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
-        <div class="card"><div class="title">Bu ay gelen</div><div class="value">${fmt0(st.income)} ₺</div><div class="sub">Kayıtlı hareketlerden</div></div>
-        <div class="card"><div class="title">Bu ay bekleyen</div><div class="value amber">${fmt0(pend)} ₺</div><div class="sub">Henüz "geldi" işaretlenmemiş</div></div>` : `
-        <div class="card"><div class="title">Bu ay ödeme yükü</div><div class="value red">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
-        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz ve planlı kalemler hariç</div></div>
-        <div class="card"><div class="title">Bu ay bekleyen ödeme</div><div class="value amber">${fmt0(pend)} ₺</div><div class="sub">Bu ay ödenen: ${fmt0(st.expense)} ₺</div></div>`;
-    let aStr = getActiveMonthString();
-    let rows = state.transactions.filter(t => t.date === aStr && t.type === (inc ? 'Gelir' : 'Gider')).sort((a, b) => b.id - a.id);
-    let total = rows.reduce((a, t) => a + t.amount, 0);
-    let ledger = `<div class="card"><div class="card-h"><div><h3>Hareketler · ${aStr}</h3><div class="sub">${inc ? 'Gelen' : 'Yapılan'} toplam: <b class="${inc ? 'green' : 'red'}">${fmt0(total)} ₺</b> (ay seçici üstte)</div></div></div>
-        ${rows.length === 0 ? '<div class="empty">Bu ay için hareket yok.</div>' : rows.map(t => `<div class="ledger-row"><div class="nm">${esc(t.name)} <span class="sub">(${esc(t.category)})</span></div>
-            <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}">${inc ? '+' : '-'}${fmt0(t.amount)} ₺</b><button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('')}</div>`;
+        <div class="card"><div class="title">${aStr} gelir</div><div class="value green">${fmt0(mt.gelir)} ₺</div></div>
+        <div class="card"><div class="title">${isCur ? 'Bu ay gelen kalem' : 'Aktif kalem'}</div><div class="value">${isCur ? doneN + ' / ' + occ.length : act.length}</div></div>` : `
+        <div class="card"><div class="title">${aStr} ödemeler</div><div class="value red">${fmt0(mt.gider)} ₺</div></div>
+        <div class="card"><div class="title">${isCur ? 'Bu ay ödenen kalem' : 'Aktif kalem'}</div><div class="value">${isCur ? doneN + ' / ' + occ.length : act.length}</div></div>
+        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz ve planlı kalemler hariç</div></div>`;
     return `<div class="wrap stack">
         <div class="page-h"><div><h2>${inc ? 'Gelirler' : 'Borçlar & ödemeler'}</h2><p>${inc ? 'Maaş ve düzenli gelirlerini, geleceği günle birlikte ekle.' : 'Kart, kredi, taksit, fatura ve tüm giderlerin burada; ödeme gününü gir, geri sayım ana sayfada görünsün.'}</p></div>
             <div class="row-gap"><button class="btn" onclick="openTxModal({type:'${inc ? 'Gelir' : 'Gider'}'})">⚡ Hızlı kayıt</button><button class="btn btn-primary" onclick="openItemModal('${kind}')">＋ ${inc ? 'Gelir ekle' : 'Borç / ödeme ekle'}</button></div></div>
@@ -1107,7 +1114,6 @@ function itemsTabHTML(kind) {
         ${noDay.length > 0 ? `<div class="notice">📌 <span><b>${noDay.length} kalem</b> için ayın günü girilmemiş (sarı kenarlıklar). ✏️ ile gün ekleyin.</span></div>` : ''}
         ${ordered.length === 0 && fin.length === 0 ? '<div class="card empty">Henüz kalem yok.</div>' : `<div class="grid cols-3">${ordered.map(x => itemCard(kind, x)).join('')}</div>`}
         ${fin.length > 0 ? `<div class="sec-title">Tamamlananlar (${fin.length})</div><div class="grid cols-3">${fin.map(x => itemCard(kind, x)).join('')}</div>` : ''}
-        ${ledger}
     </div>`;
 }
 
@@ -1542,10 +1548,11 @@ function openLogModal() {
     openModalEl('log-modal');
 }
 function portfolioHTML() {
+    if (fundSub === 'emanet') return emanetHTML();
     let pf = portfolioInfo();
     let recent = (state.funds.history || []).slice().reverse().slice(0, 6);
     return `<div class="wrap stack">
-        <div class="page-h"><div><h2>Portföy</h2><p>Fon portföyünün güncel bakiyesi ve kâr takibi.</p></div>
+        <div class="page-h"><div><h2>Portföy</h2><p>Fon portföyünün güncel bakiyesi ve kâr takibi.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
             <div class="row-gap"><button class="btn" onclick="openFundSetup()">⚙️ Kur / başlangıç</button><button class="btn" onclick="openTxModal({type:'Gider',category:'Fon Yatırımı',name:'Fona yatırım'})">Fona yatır</button><button class="btn" onclick="openTxModal({type:'Gelir',category:'Fondan Çek',name:'Fondan çekim'})">Fondan çek</button>
             <button class="btn btn-violet" onclick="openFundModal()">📝 Bakiyeyi güncelle</button></div></div>
         <div class="grid stats">
@@ -1558,6 +1565,93 @@ function portfolioHTML() {
             ${recent.length === 0 ? '<div class="empty">Henüz bakiye girilmemiş.</div>' : recent.map(h => `<div class="ledger-row"><div><b>${esc(h.date)}</b><div class="sub">Bakiye ${fmt0(h.balance)} ₺</div></div>
             <div class="row-gap"><button class="btn btn-sm" onclick="editHistory(${h.id})">Düzenle</button><button class="icon-btn danger" onclick="deleteHistory(${h.id})">✕</button></div></div>`).join('')}</div>
     </div>`;
+}
+
+// =====================================================
+// EMANET (portföyden bağımsız borç takibi; kasaya ve portföye yansımaz)
+// =====================================================
+let fundSub = 'portfolio';
+function setFundSub(v) { fundSub = v; renderView(); }
+function fundTabsHTML() {
+    return `<div class="seg"><button class="${fundSub === 'portfolio' ? 'on v' : ''}" onclick="setFundSub('portfolio')">📈 Portföy</button><button class="${fundSub === 'emanet' ? 'on v' : ''}" onclick="setFundSub('emanet')">🤝 Emanet</button></div>`;
+}
+function fmtGram(g) { return Number(g).toLocaleString('tr-TR', { maximumFractionDigits: 3 }); }
+let emCtx = null;
+function openEmanetModal(opts) {
+    opts = opts || {};
+    let e = opts.id ? state.emanet.entries.find(x => x.id === opts.id) : null;
+    emCtx = { id: e ? e.id : null };
+    let names = Array.from(new Set(state.emanet.entries.map(x => x.who)));
+    setHTML('em-who-list', names.map(n => `<option value="${esc(n)}">`).join(''));
+    let last = state.emanet.entries.length ? state.emanet.entries[state.emanet.entries.length - 1].who : 'Babam';
+    setText('em-title', e ? 'Kaydı düzenle' : (opts.kind === 'out' ? 'Ödeme / iade kaydı' : 'Emanet aldım'));
+    setVal('em-who', e ? e.who : last);
+    setVal('em-kind', e ? e.kind : (opts.kind || 'in'));
+    setVal('em-date', e ? e.date : todayISO());
+    setVal('em-gram', e && e.gram ? toDecStr(e.gram) : '');
+    setVal('em-tl', e && e.tl ? toMoneyStr(e.tl) : '');
+    setVal('em-price', e && e.gram && e.tl ? toDecStr(Math.round(e.tl / e.gram * 100) / 100) : '');
+    setVal('em-note', e ? e.note : '');
+    openModalEl('emanet-modal');
+}
+function onEmanetInput(src) {
+    let g = parseDec(getVal('em-gram')), tl = parseMoney(getVal('em-tl')), pr = parseDec(getVal('em-price'));
+    if (src === 'tl') { if (g > 0 && tl > 0) setVal('em-price', toDecStr(Math.round(tl / g * 100) / 100)); }
+    else if (src === 'gram') { if (g > 0 && tl > 0) setVal('em-price', toDecStr(Math.round(tl / g * 100) / 100)); else if (g > 0 && pr > 0) setVal('em-tl', toMoneyStr(Math.round(g * pr * 100) / 100)); }
+    else if (src === 'price') { if (g > 0 && pr > 0) setVal('em-tl', toMoneyStr(Math.round(g * pr * 100) / 100)); }
+}
+function saveEmanet() {
+    let who = getVal('em-who').trim(), kind = getVal('em-kind'), date = getVal('em-date') || todayISO();
+    let g = parseDec(getVal('em-gram')), tl = parseMoney(getVal('em-tl')); if (isNaN(g)) g = 0; if (isNaN(tl)) tl = 0;
+    if (!who) { alert('Kişi adını yazın.'); return; }
+    if (!(g > 0) && !(tl > 0)) { alert('Gram veya tutar girin.'); return; }
+    let data = { who, kind, date, gram: g, tl, note: getVal('em-note').trim() };
+    if (emCtx && emCtx.id) { let e = state.emanet.entries.find(x => x.id === emCtx.id); if (e) Object.assign(e, data); }
+    else state.emanet.entries.push(Object.assign({ id: Date.now() }, data));
+    closeModalEl('emanet-modal'); saveState(); renderView();
+}
+function deleteEmanet(id) { if (confirm('Bu kayıt silinsin mi?')) { state.emanet.entries = state.emanet.entries.filter(x => x.id !== id); saveState(); renderView(); } }
+function saveGoldPrice(v) { state.emanet.goldPrice = v; saveState(); renderView(); }
+function emanetSummary() {
+    let groups = {}, order = [];
+    state.emanet.entries.forEach(e => {
+        let k = e.who.trim().toLowerCase();
+        if (!groups[k]) { groups[k] = { who: e.who, inTl: 0, inG: 0, outTl: 0, outG: 0 }; order.push(k); }
+        let g = groups[k];
+        if (e.kind === 'in') { g.inTl += e.tl; g.inG += e.gram; } else { g.outTl += e.tl; g.outG += e.gram; }
+    });
+    return order.map(k => groups[k]);
+}
+function emanetHTML() {
+    let gp = parseMoney(state.emanet.goldPrice);
+    let sums = emanetSummary();
+    let entries = state.emanet.entries.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
+    let totRemG = 0, totRemTl = 0;
+    let cards = sums.map(s => {
+        let remG = s.inG - s.outG, remTl = s.inTl - s.outTl; totRemG += remG; totRemTl += remTl;
+        return `<div class="card"><div class="card-h"><h3>${esc(s.who)}</h3></div>
+            <div class="mini-grid">
+                <div class="mini span2"><div class="l">Kalan borç</div><div class="v amber" style="font-size:24px">${fmtGram(remG)} gr</div>
+                    <div class="sub">${gp > 0 ? 'Bugünkü değeri: <b>' + fmt0(remG * gp) + ' ₺</b>' : 'Gram altın fiyatını girersen bugünkü TL değeri görünür'}</div></div>
+                <div class="mini"><div class="l">Aldığım</div><div class="v">${fmtGram(s.inG)} gr</div><div class="sub">${fmt0(s.inTl)} ₺</div></div>
+                <div class="mini"><div class="l">Ödediğim</div><div class="v">${fmtGram(s.outG)} gr</div><div class="sub">${fmt0(s.outTl)} ₺</div></div>
+                <div class="mini span2"><div class="l">Ortalama alış fiyatı</div><div class="v">${s.inG > 0 && s.inTl > 0 ? fmt0(s.inTl / s.inG) + ' ₺ / gr' : '—'}</div></div>
+            </div></div>`;
+    }).join('');
+    return `<div class="wrap stack">
+        <div class="page-h"><div><h2>Emanet</h2><p>Başkalarından aldığın emanet / borçları takip et. Portföyle ve kasayla ilgisi yok, yalnızca bu bölümde görünür.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
+            <div class="row-gap"><button class="btn" onclick="openEmanetModal({kind:'out'})">Ödedim</button><button class="btn btn-violet" onclick="openEmanetModal({kind:'in'})">＋ Aldım</button></div></div>
+        <div class="card row-between"><div><b>Güncel gram altın fiyatı</b><div class="sub">Kalan gramın bugünkü TL değerini görmek için elle yaz.</div></div>
+            <input class="input" style="width:170px" data-fmt="money" inputmode="decimal" placeholder="₺ / gr" value="${esc(state.emanet.goldPrice)}" onchange="saveGoldPrice(this.value)"></div>
+        ${sums.length > 1 ? `<div class="card row-between"><b>Toplam kalan (tüm kişiler)</b><b class="amber">${fmtGram(totRemG)} gr${gp > 0 ? ' · ' + fmt0(totRemG * gp) + ' ₺' : ''}</b></div>` : ''}
+        ${cards ? `<div class="grid cols-2" style="align-items:start">${cards}</div>` : '<div class="card empty">Henüz emanet kaydı yok. "＋ Aldım" ile ilk kaydı ekle.</div>'}
+        ${entries.length ? `<div class="sec-title">Kayıtlar (${entries.length})</div>${entries.map(e => `<div class="ledger-row"><div class="nm">${esc(e.who)} ${badge(e.kind === 'in' ? 'Aldım' : 'Ödedim', e.kind === 'in' ? 'b-orange' : 'b-green')}
+            <div class="sub">${fmtDateY(parseISO(e.date))}${e.tl ? ' · ' + fmt0(e.tl) + ' ₺' : ''}${e.gram && e.tl ? ' · ' + fmt0(e.tl / e.gram) + ' ₺/gr' : ''}${e.note ? ' · ' + esc(e.note) : ''}</div></div>
+            <div class="row-gap" style="flex-wrap:nowrap"><b>${e.gram ? fmtGram(e.gram) + ' gr' : fmt0(e.tl) + ' ₺'}</b><button class="icon-btn" onclick="openEmanetModal({id:${e.id}})">✏️</button><button class="icon-btn danger" onclick="deleteEmanet(${e.id})">✕</button></div></div>`).join('')}` : ''}
+    </div>`;
+}
+function exportEmanetCSV() {
+    downloadCSV(`emanet-${todayISO()}.csv`, [['Kişi', 'Tür', 'Tarih', 'Gram', 'Tutar (TL)', 'Not']].concat(state.emanet.entries.map(e => [e.who, e.kind === 'in' ? 'Aldım' : 'Ödedim', e.date, numTR(e.gram), numTR(e.tl), e.note])));
 }
 
 // =====================================================
@@ -1624,6 +1718,13 @@ function resetData() {
     location.reload();
 }
 
+function ledgerCardHTML() {
+    let aStr = getActiveMonthString();
+    let rows = state.transactions.filter(t => t.date === aStr).sort((a, b) => b.id - a.id);
+    return `<div class="card"><div class="card-h"><div><h3>Kayıtlı hareketler · ${aStr}</h3><div class="sub">Geldi/Ödendi ve hızlı kayıtlar burada listelenir; yanlış bir kaydı düzenleyebilir ya da silebilirsin. Ay üstteki ay seçiciden değişir.</div></div></div>
+        ${rows.length === 0 ? '<div class="empty">Bu ay için kayıt yok.</div>' : rows.map(t => `<div class="ledger-row"><div class="nm">${esc(t.name)} <span class="sub">(${esc(t.category)})</span></div>
+            <div class="row-gap" style="flex-wrap:nowrap"><b class="${t.type === 'Gelir' ? 'green' : 'red'}">${t.type === 'Gelir' ? '+' : '-'}${fmt0(t.amount)} ₺</b><button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('')}</div>`;
+}
 function settingsHTML() {
     return `<div class="wrap stack"><div class="page-h"><div><h2>Ayarlar</h2><p>Güvenlik, tercihler, yedek ve Excel çıktıları.</p></div></div>
         <div class="grid cols-2" style="align-items:start">
@@ -1632,16 +1733,16 @@ function settingsHTML() {
                 <div class="field" style="margin:0"><label>Uygulama şifresi (en fazla 6 karakter)</label><div class="row-gap" style="flex-wrap:nowrap"><input id="setting-pin" type="password" maxlength="6" class="input" placeholder="Şifre koy"><button class="btn" onclick="savePinSetting()">Kaydet</button></div></div>
                 <div class="card-h" style="margin:14px 0 0"><h3>Tercihler</h3></div>
                 <label class="check" style="margin:0"><input type="checkbox" ${state.settings.autoLedger ? 'checked' : ''} onchange="setSetting('autoLedger', this.checked)"><span>“Ödendi / Geldi” deyince hareket kaydı otomatik eklensin</span></label>
-                <div class="field" style="margin:0"><label>Başlangıç kasa bakiyesi (₺) — Net kalan (devirli) bu tutarla başlar</label><input class="input" data-fmt="money" inputmode="decimal" value="${esc(toMoneyStr(state.settings.openingBalance || 0))}" onchange="setSetting('openingBalance', parseMoney(this.value) || 0)"></div>
             </div>
             <div class="card stack">
                 <div class="card-h" style="margin:0"><h3>Yedek ve Excel</h3></div>
                 <div class="row-gap"><button class="btn" onclick="downloadBackup()">💾 Yedek indir (JSON)</button><label class="btn" style="cursor:pointer"><input type="file" accept=".json,application/json" class="hidden" onchange="restoreBackup(this)">📂 Yedekten geri yükle</label></div>
-                <div class="row-gap"><button class="btn btn-sm" onclick="exportTransactionsCSV()">Hareketler</button><button class="btn btn-sm" onclick="exportItemsCSV('in')">Gelirler</button><button class="btn btn-sm" onclick="exportItemsCSV('debt')">Borçlar</button><button class="btn btn-sm" onclick="exportEarningsCSV()">Vadeli</button><button class="btn btn-sm" onclick="exportFundsCSV()">Fon hesapları</button></div>
+                <div class="row-gap"><button class="btn btn-sm" onclick="exportTransactionsCSV()">Hareketler</button><button class="btn btn-sm" onclick="exportItemsCSV('in')">Gelirler</button><button class="btn btn-sm" onclick="exportItemsCSV('debt')">Borçlar</button><button class="btn btn-sm" onclick="exportEarningsCSV()">Vadeli</button><button class="btn btn-sm" onclick="exportFundsCSV()">Fon hesapları</button><button class="btn btn-sm" onclick="exportEmanetCSV()">Emanet</button></div>
                 <div class="hint">Excel dosyaları noktalı virgülle ayrılmış CSV'dir; Excel'de çift tıklayarak açabilirsin.</div>
                 ${localStorage.getItem('cep_prev_state') ? `<div class="row-gap"><button class="btn btn-sm" onclick="restorePrevLocal()">↩ Bu cihazdaki önceki kopyayı geri yükle</button></div>` : ''}
             </div>
         </div>
+        ${ledgerCardHTML()}
         <div class="card row-between"><div><b>Tüm verileri sıfırla</b><div class="sub">Bu cihazdaki yerel veriyi siler. Bulut verisi için önce yedek al.</div></div><button class="btn btn-danger" onclick="resetData()">Sıfırla</button></div>
     </div>`;
 }
