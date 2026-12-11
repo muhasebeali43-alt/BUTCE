@@ -6,18 +6,19 @@
 <title>CepteBütçe</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 4h10v3H7z' fill='%2381c784' stroke='%232c2c2c' stroke-width='1.5'/><rect x='3' y='7' width='18' height='14' rx='3' fill='%23a0522d' stroke='%232c2c2c' stroke-width='1.5'/><path d='M17 11h4v6h-4z' fill='%238b4513' stroke='%232c2c2c' stroke-width='1.5'/><circle cx='19' cy='14' r='1' fill='%23ffd700'/></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<!-- Firebase v8 SDK -->
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
 <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 <style>
 :root[data-theme="dark"]{
-  --bg:#0c1016; --panel:#141a23; --panel2:#1a222e; --line:#243040; --text:#e8edf4; --muted:#8693a6;
-  --accent:#5b9dff; --green:#34d399; --red:#f87171; --amber:#fbbf24; --teal:#2dd4bf; --violet:#a78bfa; --orange:#fb923c;
-  --shadow:0 10px 30px rgba(0,0,0,.28); color-scheme:dark;
+  --bg:#0b0b0e; --shell:#0f0f12; --panel:#18181c; --panel2:#121215; --line:#27272a; --text:#ffffff; --muted:#a1a1aa;
+  --accent:#ccff00; --on-accent:#000000; --green:#10b981; --red:#ef4444; --amber:#f59e0b; --teal:#2dd4bf; --violet:#8b5cf6; --orange:#fb923c; --blue:#60a5fa;
+  --hero1:linear-gradient(135deg,#1c1c24,#121217); --hero2:linear-gradient(135deg,#1b1528,#110e1a); --dot1:rgba(204,255,0,.08); --dot2:rgba(139,92,246,.15);
+  --shadow:0 12px 34px rgba(0,0,0,.35); color-scheme:dark;
 }
 :root[data-theme="light"]{
-  --bg:#f2f5fa; --panel:#ffffff; --panel2:#f0f3f9; --line:#e2e8f1; --text:#0f1827; --muted:#657188;
-  --accent:#2f6bf0; --green:#0f9f6a; --red:#df4349; --amber:#c97d04; --teal:#0d8f84; --violet:#7656e8; --orange:#e0540c;
+  --bg:#eef1f6; --shell:#f6f8fb; --panel:#ffffff; --panel2:#f1f4f9; --line:#e1e6ee; --text:#101827; --muted:#667085;
+  --accent:#4d7c0f; --on-accent:#ffffff; --green:#0f9f6a; --red:#df4349; --amber:#c97d04; --teal:#0d8f84; --violet:#7656e8; --orange:#e0540c; --blue:#2f6bf0;
+  --hero1:linear-gradient(135deg,#ffffff,#eef2f8); --hero2:linear-gradient(135deg,#f4f0ff,#ebe5fb); --dot1:rgba(77,124,15,.10); --dot2:rgba(118,86,232,.14);
   --shadow:0 6px 22px rgba(16,24,40,.07); color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -30,50 +31,52 @@ b{font-weight:700}
 .green{color:var(--green)} .red{color:var(--red)} .amber{color:var(--amber)} .teal{color:var(--teal)} .violet{color:var(--violet)} .orange{color:var(--orange)} .accent{color:var(--accent)}
 .w-full{width:100%}
 
-/* Yerleşim */
-.app{display:flex;height:100dvh}
-.sidebar{display:none;width:250px;flex:none;background:var(--panel);border-right:1px solid var(--line);padding:22px 14px;flex-direction:column;gap:4px}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--panel)}
-.topbar h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.01em}
-.topbar .date{font-size:12px;color:var(--muted);margin-top:1px}
-.top-actions{display:flex;align-items:center;gap:8px}
-.view{flex:1;overflow-y:auto;padding:18px 16px 100px;scrollbar-width:thin}
+/* Kabuk: tüm ekranı kaplar */
+.shell{height:100dvh;display:flex;flex-direction:column;background:var(--shell)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;padding-top:calc(12px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--shell)}
+.brand-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);flex:none}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:.01em}
+.topbar .date{font-size:11px;color:var(--muted);font-weight:600;margin:3px 0 0 19px}
+.tb-right{display:flex;align-items:center;gap:8px}
+.view{flex:1;overflow-y:auto;padding:18px 16px 28px;scrollbar-width:thin}
 .wrap{width:100%;max-width:1800px;margin:0 auto}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:18px;padding:2px 10px 20px}
-.brand i{width:36px;height:36px;border-radius:12px;background:var(--accent);display:grid;place-items:center;color:#fff;font-style:normal;font-size:18px}
-.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:10px 6px 0}
-.navbtn{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:var(--muted);background:none;border:0;font-size:15px;font-weight:600;cursor:pointer;text-align:left;width:100%;transition:.15s}
-.navbtn:hover{background:var(--panel2);color:var(--text)}
-.navbtn.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-.navbtn svg{width:21px;height:21px;flex:none}
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:30}
-.bottom-nav .navbtn{flex:1;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:3px;padding:6px 2px;font-size:10.5px;border-radius:10px;min-width:0}
-.bottom-nav .navbtn svg{width:22px;height:22px}
+.bottom-nav{display:flex;justify-content:space-around;gap:2px;background:color-mix(in srgb,var(--panel) 96%,transparent);border-top:1px solid var(--line);padding:7px 6px calc(7px + env(safe-area-inset-bottom))}
+.navbtn{flex:1;max-width:150px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 2px;border:0;border-radius:12px;background:none;color:var(--muted);font-size:10.5px;font-weight:700;cursor:pointer;transition:.15s}
+.navbtn:hover{color:var(--text)}
+.navbtn.active{color:var(--accent)}
+.navbtn svg{width:22px;height:22px}
 @media(min-width:1024px){
   body{font-size:16px}
-  .sidebar{display:flex}
-  .bottom-nav{display:none}
-  .topbar{padding:16px 36px}
-  .topbar h1{font-size:22px}
-  .view{padding:28px 36px 48px}
+  .topbar{padding:14px 34px}
+  .brand-name{font-size:17px}
+  .view{padding:26px 34px 40px}
+  .navbtn{font-size:13px;flex-direction:row;gap:9px;padding:11px 8px}
+  .navbtn svg{width:21px;height:21px}
+  .navbtn.active{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 }
 
 /* Grid */
 .grid{display:grid;gap:16px}
-.stats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 .cols-2,.cols-3{grid-template-columns:1fr}
-@media(min-width:760px){.cols-2{grid-template-columns:repeat(2,1fr)}.cols-3{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+@media(min-width:760px){.cols-2{grid-template-columns:repeat(2,1fr)}.cols-3{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}}
 @media(min-width:1180px){.cols-3{grid-template-columns:repeat(3,1fr)}}
-.stack>*+*{margin-top:14px}
+.stack>*+*{margin-top:16px}
 .row-between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .row-gap{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
-/* Kart */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+/* Kartlar */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow)}
+.hero{border-radius:28px;padding:22px;border:1px solid var(--line);background:radial-gradient(var(--dot1) 1px,transparent 1px) 0 0/20px 20px,var(--hero1);box-shadow:var(--shadow)}
+.hero.v{background:radial-gradient(var(--dot2) 1px,transparent 1px) 0 0/20px 20px,var(--hero2);border-color:color-mix(in srgb,var(--violet) 30%,var(--line))}
+.hero .big{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:8px 0 12px}
+@media(min-width:1024px){.hero .big{font-size:42px}}
+.line{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13.5px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.line span{color:var(--muted)}
 .card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
 .card-h h3{margin:0;font-size:16px;font-weight:800}
-.title{font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.title{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .value{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px}
 .sub{font-size:12px;color:var(--muted)}
 @media(min-width:1024px){.value{font-size:32px}}
@@ -82,41 +85,44 @@ b{font-weight:700}
 .page-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .page-h h2{margin:0;font-size:20px;font-weight:800}
 .page-h p{margin:3px 0 0;font-size:13px;color:var(--muted)}
-.sec-title{font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:22px 4px 10px}
+.sec-title{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 4px 10px}
 
 /* Butonlar */
-.btn{border:0;border-radius:12px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;background:var(--panel2);color:var(--text);transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.btn:hover{filter:brightness(1.12)}
-.btn-primary{background:var(--accent);color:#fff}
-.btn-sm{padding:7px 12px;font-size:13px;border-radius:10px}
-.btn-ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
-.btn-danger{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.btn-violet{background:var(--violet);color:#fff}
-.btn-teal{background:var(--teal);color:#fff}
+.btn{border-radius:14px;padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--text);transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{filter:brightness(1.15)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-sm{padding:7px 12px;font-size:13px;border-radius:11px}
+.btn-ok{background:color-mix(in srgb,var(--green) 16%,transparent);border-color:transparent;color:var(--green)}
+.btn-danger{background:color-mix(in srgb,var(--red) 14%,transparent);border-color:transparent;color:var(--red)}
+.btn-violet{background:var(--violet);border-color:var(--violet);color:#fff}
+.btn-teal{background:var(--teal);border-color:var(--teal);color:#06201d}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.icon-btn{width:34px;height:34px;border-radius:10px;border:0;background:var(--panel2);color:var(--text);cursor:pointer;font-size:13px;display:inline-grid;place-items:center;flex:none}
-.icon-btn:hover{filter:brightness(1.15)}
-.icon-btn.danger{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
-.icon-btn.ok{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.icon-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;font-size:13px;display:inline-grid;place-items:center;flex:none}
+.icon-btn:hover{filter:brightness(1.2)}
+.icon-btn.danger{background:color-mix(in srgb,var(--red) 14%,transparent);border-color:transparent;color:var(--red)}
 
 /* Form */
 .field{margin-bottom:13px}
-.field>label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px}
-.input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:12px 14px;font:inherit;font-size:15px;outline:none;transition:border-color .15s}
+.field>label{display:block;font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;outline:none;transition:border-color .15s}
 .input:focus{border-color:var(--accent)}
-select.input{appearance:auto}
+.input:read-only{opacity:.6}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .hint{font-size:11.5px;color:var(--muted);margin-top:6px}
 .check{display:flex;gap:9px;align-items:center;font-size:13px;margin:4px 0 14px;cursor:pointer}
 .check input{width:17px;height:17px;accent-color:var(--accent)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:0;background:var(--panel2);color:var(--muted);padding:7px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer}
+.chip{border:1px solid var(--line);background:var(--panel2);color:var(--muted);padding:7px 12px;border-radius:11px;font-size:12px;font-weight:700;cursor:pointer}
 .chip:hover{color:var(--text)}
 .seg{display:inline-flex;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
 .seg button{border:0;background:none;color:var(--muted);padding:8px 16px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
-.seg button.on{background:var(--accent);color:#fff}
-.seg button.on.v{background:var(--violet)}
-.seg button.on.t{background:var(--teal)}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.seg button.on.v{background:var(--violet);color:#fff}
+.seg button.on.t{background:var(--teal);color:#06201d}
+.monthsw{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:5px 8px}
+.monthsw button{border:0;background:var(--panel2);color:var(--muted);width:26px;height:26px;border-radius:9px;cursor:pointer;font-size:11px;font-weight:700}
+.monthsw button:hover{color:var(--text)}
+.monthsw b{min-width:104px;text-align:center;font-size:12.5px;font-weight:800;color:var(--accent);letter-spacing:.01em}
 
 /* Rozet */
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--panel2);color:var(--muted)}
@@ -124,12 +130,12 @@ select.input{appearance:auto}
 .b-red{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
 .b-amber{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .b-teal{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--teal)}
-.b-blue{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.b-blue{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
 .b-orange{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
 
-/* Geri sayım satırı */
+/* Geri sayım */
 .cd-list{display:flex;flex-direction:column;gap:10px}
-.cd{display:flex;align-items:center;gap:13px;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:var(--panel2)}
+.cd{display:flex;align-items:center;gap:13px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--panel2)}
 .cd-n{width:56px;height:56px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;flex:none;line-height:1}
 .cd-n span{font-size:21px}
 .cd-n small{font-size:10px;font-weight:700;margin-top:3px;opacity:.85}
@@ -143,24 +149,27 @@ select.input{appearance:auto}
 .cd.late{border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
 .cd.late .cd-n{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
 .empty{padding:22px 10px;text-align:center;color:var(--muted);font-size:13px}
-.notice{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:15px;background:color-mix(in srgb,var(--amber) 12%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);font-size:13.5px}
+.notice{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:color-mix(in srgb,var(--amber) 12%,transparent);border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);font-size:13.5px}
 
-/* Kalem kartı */
-.item{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+/* Kalem kartları */
+.item{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
 .item.nodate{border-color:color-mix(in srgb,var(--amber) 45%,var(--line))}
 .item.finished{opacity:.55}
 .item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .item-name{font-weight:800;font-size:15.5px;word-break:break-word}
 .item-amount{font-weight:800;font-size:17px;white-space:nowrap}
 .item-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
-.ledger-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line)}
-.ledger-row:last-child{border-bottom:0}
-.monthsw{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px}
-.monthsw button{border:0;background:none;color:var(--text);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px}
-.monthsw b{min-width:110px;text-align:center;font-size:13.5px}
 
-/* Sonuç kartı (kazanç) */
-.result{border-radius:20px;padding:22px;border:1px solid;display:flex;flex-direction:column;gap:18px}
+/* Aylık liste */
+.list-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:14px;font-size:12px;font-weight:800;letter-spacing:.06em;margin-bottom:10px}
+.list-h.g{background:color-mix(in srgb,var(--green) 12%,transparent);border:1px solid color-mix(in srgb,var(--green) 25%,transparent);color:var(--green)}
+.list-h.r{background:color-mix(in srgb,var(--red) 12%,transparent);border:1px solid color-mix(in srgb,var(--red) 25%,transparent);color:var(--red)}
+.ledger-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:8px}
+.ledger-row.pending{border-style:dashed;background:transparent}
+.ledger-row .nm{font-weight:700;word-break:break-word;min-width:0}
+
+/* Sonuç kartları (kazanç) */
+.result{border-radius:24px;padding:22px;border:1px solid;display:flex;flex-direction:column;gap:18px}
 .result.t{background:linear-gradient(145deg,color-mix(in srgb,var(--teal) 14%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--teal) 40%,var(--line))}
 .result.v{background:linear-gradient(145deg,color-mix(in srgb,var(--violet) 14%,var(--panel)),var(--panel));border-color:color-mix(in srgb,var(--violet) 40%,var(--line))}
 .result .big{font-size:34px;font-weight:800;letter-spacing:-.02em}
@@ -171,28 +180,47 @@ select.input{appearance:auto}
 .mini.span2{grid-column:span 2}
 .cmp-row{display:grid;grid-template-columns:5fr 3fr 3fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
 .cmp-row .input{padding:9px 10px;font-size:13.5px}
-.cmp-res{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-radius:13px;background:var(--panel2);margin-top:8px}
+.cmp-res{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--panel2);margin-top:8px}
 .cmp-res.best{outline:1px solid color-mix(in srgb,var(--teal) 55%,transparent)}
 
+/* Plan tablosu */
+.plan-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);max-height:calc(100dvh - 260px)}
+table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
+.plan th,.plan td{padding:9px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.plan thead th{position:sticky;top:0;background:var(--panel2);z-index:3;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.plan thead th small{display:block;font-size:10px;opacity:.8}
+.plan .s1,.plan .s2{position:sticky;background:var(--panel);z-index:2;text-align:left}
+.plan thead .s1,.plan thead .s2{z-index:4;background:var(--panel2)}
+.plan .s1{left:0;min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.plan .s2{left:130px;min-width:48px;text-align:center;color:var(--muted);border-right:2px solid var(--line)}
+.plan td.cell{cursor:pointer}
+.plan td.cell:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.plan td.inc{color:var(--green)} .plan td.exp{color:var(--red)} .plan td.none{color:var(--muted);opacity:.4}
+.plan td.done{background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:800}
+.plan th.curcol,.plan td.curcol{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+.plan tr.sec td{background:var(--panel2);font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-align:left}
+.plan tr.tot td{font-weight:800;background:var(--panel2)}
+.plan tr.tot .s1,.plan tr.tot .s2{background:var(--panel2)}
+
 /* Modal */
-.modal{position:fixed;inset:0;background:rgba(5,8,12,.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(5,8,12,.65);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
 .modal.open{display:flex}
-.sheet{background:var(--panel);border:1px solid var(--line);width:100%;max-width:480px;border-radius:22px;padding:22px;max-height:92vh;overflow-y:auto;box-shadow:var(--shadow)}
+.sheet{background:var(--panel);border:1px solid var(--line);width:100%;max-width:480px;border-radius:26px;padding:22px;max-height:92vh;overflow-y:auto;box-shadow:var(--shadow)}
 .sheet.wide{max-width:600px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
 .sheet-head h3{margin:0;font-size:17px;font-weight:800}
 
-/* Kilit */
+/* Kilit, rozet, bildirim */
 #lock-screen{position:fixed;inset:0;background:var(--bg);z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
 #lock-screen.open{display:flex}
-.lock-ico{width:64px;height:64px;border-radius:20px;background:color-mix(in srgb,var(--accent) 16%,transparent);display:grid;place-items:center;font-size:28px}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
-.pill::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+.lock-ico{width:64px;height:64px;border-radius:20px;background:color-mix(in srgb,var(--accent) 14%,transparent);display:grid;place-items:center;font-size:28px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:14px;font-size:13px;font-weight:600;box-shadow:var(--shadow);z-index:90;display:none;max-width:90vw}
+#toast.show{display:block}
 </style>
 </head>
 <body>
 
-<!-- Kilit ekranı -->
 <div id="lock-screen">
   <div class="lock-ico">🔒</div>
   <div style="text-align:center"><h2 style="margin:0 0 4px">CepteBütçe kilitli</h2><div class="muted small">Devam etmek için şifrenizi girin</div></div>
@@ -202,37 +230,32 @@ select.input{appearance:auto}
   </div>
 </div>
 
-<div class="app">
-  <aside class="sidebar">
-    <div class="brand"><i>₺</i><span>CepteBütçe</span></div>
-    <div id="side-nav"></div>
-    <div class="side-foot">
-      <span id="sync-status" class="pill">Canlı bağlı</span>
-      <div class="row-gap"><button class="btn btn-sm" onclick="toggleTheme()" id="theme-btn-side">🌓 Tema</button><span id="lock-btn-side"></span></div>
+<div class="shell">
+  <header class="topbar">
+    <div>
+      <div class="brand-row"><span class="dot"></span><span class="brand-name">CepteBütçe</span><span id="sync-status" class="pill">Canlı bağlı</span></div>
+      <div class="date" id="today-date-display"></div>
     </div>
-  </aside>
-  <div class="main">
-    <header class="topbar">
-      <div><h1 id="page-title">Ana Sayfa</h1><div class="date" id="today-date-display"></div></div>
-      <div class="top-actions">
-        <span id="sync-status-m" class="pill" style="display:none">Canlı</span>
-        <button class="icon-btn" onclick="toggleTheme()" title="Tema">🌓</button>
-        <span id="lock-btn-top"></span>
-      </div>
-    </header>
-    <main class="view" id="app-view"></main>
-  </div>
+    <div class="tb-right">
+      <span id="lock-btn-top"></span>
+      <button class="icon-btn" onclick="toggleTheme()" title="Tema">🌓</button>
+      <div class="monthsw"><button onclick="prevMonth()">◀</button><b id="month-display"></b><button onclick="nextMonth()">▶</button></div>
+    </div>
+  </header>
+  <main class="view" id="app-view"></main>
   <nav class="bottom-nav" id="bottom-nav"></nav>
 </div>
+<div id="toast"></div>
 
-<!-- Gelir / Borç kalemi ekle-düzenle -->
+<!-- Gelir / Borç kalemi -->
 <div id="item-modal" class="modal"><div class="sheet">
   <div class="sheet-head"><h3 id="item-title">Ekle</h3><button class="icon-btn" onclick="closeModalEl('item-modal')">✕</button></div>
-  <div class="field"><label>Ad</label><input id="i-name" class="input" placeholder="Örn: Merve maaşı, YKB kart ödemesi"></div>
+  <div class="field"><label>Ad</label><input id="i-name" class="input" placeholder="Örn: Maaş, YKB kart ödemesi"></div>
   <div class="two">
     <div class="field"><label>Tür</label><select id="i-type" class="input"></select></div>
     <div class="field"><label>Tutar (₺)</label><input id="i-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
   </div>
+  <div class="hint" id="i-sched-hint" style="margin:-6px 0 12px"></div>
   <div class="field"><label>Tekrar</label>
     <select id="i-repeat" class="input" onchange="onItemRepeatChange()">
       <option value="monthly">Her ay (süresiz)</option>
@@ -247,6 +270,14 @@ select.input{appearance:auto}
   <div class="field"><label>Ayın kaçında? (1-31)</label><input id="i-day" type="number" min="1" max="31" class="input" placeholder="Örn: 15"><div class="hint">Günü şimdi bilmiyorsan boş bırakabilir, sonra girebilirsin.</div></div>
   <label class="check"><input type="checkbox" id="i-donethis"><span id="i-done-label">Bu ay tamamlandı</span></label>
   <button class="btn btn-primary w-full" onclick="saveItem()">Kaydet</button>
+</div></div>
+
+<!-- Plan hücresi -->
+<div id="cell-modal" class="modal"><div class="sheet">
+  <div class="sheet-head"><h3 id="cell-title">Plan</h3><button class="icon-btn" onclick="closeModalEl('cell-modal')">✕</button></div>
+  <div class="field"><label>Bu ayın tutarı (₺)</label><input id="c-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="Boş = bu ay yok" onkeydown="if(event.key==='Enter') saveCell()"><div class="hint">Boş bırakırsan bu ay için ödeme/gelir olmaz.</div></div>
+  <label class="check"><input type="checkbox" id="c-apply"><span>Bu tutarı sonraki tüm aylara da uygula</span></label>
+  <button class="btn btn-primary w-full" onclick="saveCell()">Kaydet</button>
 </div></div>
 
 <!-- Ödendi / Geldi -->
@@ -264,12 +295,11 @@ select.input{appearance:auto}
     <div class="field"><label>Kategori</label><select id="t-cat" class="input"></select></div>
   </div>
   <div class="field"><label>Ad</label><input id="t-name" class="input" placeholder="Örn: Market, Ek iş"></div>
-  <div class="field"><label>Tutar (₺)</label><input id="t-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
+  <div class="field"><label>Tutar (₺)</label><input id="t-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0" onkeydown="if(event.key==='Enter') saveTx()"></div>
   <div class="hint" style="margin:-4px 0 14px" id="t-month-hint"></div>
   <button class="btn btn-primary w-full" onclick="saveTx()">Kaydet</button>
 </div></div>
 
-<!-- Anapara -->
 <div id="principal-modal" class="modal"><div class="sheet">
   <div class="sheet-head"><h3>Portföy anaparası</h3><button class="icon-btn" onclick="closeModalEl('principal-modal')">✕</button></div>
   <div class="hint" style="margin:-6px 0 12px">Fona yatırım / çekim kaydı yaptıkça anapara otomatik değişir. Buradan yalnızca başlangıç değerini düzeltin.</div>
@@ -277,7 +307,6 @@ select.input{appearance:auto}
   <button class="btn btn-violet w-full" onclick="savePrincipal()">Kaydet</button>
 </div></div>
 
-<!-- Fon bakiyesi -->
 <div id="fund-modal" class="modal"><div class="sheet">
   <div class="sheet-head"><h3 id="fund-modal-title">Portföy bakiyesi ekle</h3><button class="icon-btn" onclick="closeModalEl('fund-modal')">✕</button></div>
   <div class="field"><label>Tarih</label><input type="date" id="f-date" class="input"></div>
@@ -285,7 +314,6 @@ select.input{appearance:auto}
   <button class="btn btn-violet w-full" onclick="saveFundBalance()">Kaydet</button>
 </div></div>
 
-<!-- Bakiye geçmişi -->
 <div id="log-modal" class="modal"><div class="sheet wide">
   <div class="sheet-head"><h3>Bakiye geçmişi</h3><button class="icon-btn" onclick="closeModalEl('log-modal')">✕</button></div>
   <div id="log-list"></div>
@@ -305,7 +333,7 @@ for (let k of [STORE_KEY, 'cep_butce_excel_v104', 'cep_butce_excel_v103', 'cep_b
 }
 let state = savedData || {
     transactions: [], funds: { currentBalance: 769905, principal: 761167, history: [] },
-    earnings: [], debts: [], incomes: [], fundCalcs: [], compare: [], settings: {}, pin: '', lastUpdated: Date.now()
+    earnings: [], debts: [], incomes: [], fundCalcs: [], compare: [], settings: {}, pin: '', lastUpdated: 0
 };
 let needsSave = false;
 
@@ -406,6 +434,14 @@ document.addEventListener('input', e => {
     let el = e.target;
     if (el && el.dataset && el.dataset.fmt) formatInputEl(el);
 }, true);
+
+let toastTimer = null;
+function showToast(msg) {
+    let el = document.getElementById('toast'); if (!el) return;
+    el.innerText = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 5000);
+}
+window.addEventListener('error', e => { showToast('Hata: ' + (e && e.message ? e.message : 'bilinmeyen')); });
 
 // =====================================================
 // TEMA, KİLİT
@@ -509,6 +545,7 @@ function normalizeState() {
     if (!state.incomes) state.incomes = [];
     if (!state.fundCalcs) state.fundCalcs = [];
     if (!state.settings) state.settings = {};
+    if (state.settings.openingBalance === undefined) state.settings.openingBalance = 0;
     if (state.settings.autoLedger === undefined) state.settings.autoLedger = (state.settings.autoDebtExpense !== undefined ? state.settings.autoDebtExpense : true);
     if (!state.compare) state.compare = [];
     while (state.compare.length < 2) state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), rate: '', stopaj: '17,5' });
@@ -520,12 +557,20 @@ function normalizeState() {
     reconcileV3();
 }
 
+let lastCloudStamp = 0, cloudHadData = false;
+function isEmptyState(x) {
+    if (!x) return true;
+    return (x.transactions || []).length === 0 && (x.incomes || []).length === 0 && (x.debts || []).length === 0 &&
+        (x.earnings || []).length === 0 && (x.fundCalcs || []).length === 0 && ((x.funds && x.funds.history) || []).length === 0;
+}
 function cloudIsNewer(cloud) {
+    if (isEmptyState(state) && !isEmptyState(cloud)) return true;   // boş cihaz buluttaki veriyi asla ezemez
     let c = stampOf(cloud), l = stampOf(state);
     if (c !== l) return c > l;
     return (cloud.transactions || []).length > state.transactions.length;
 }
 function adoptCloud(cloud) {
+    try { if (!isEmptyState(state)) localStorage.setItem('cep_prev_state', JSON.stringify(state)); } catch (e) {}
     isSyncingFromCloud = true;
     state = cloud;
     normalizeState();
@@ -535,6 +580,14 @@ function adoptCloud(cloud) {
     renderView();
 }
 function afterCloudCheck() { if (needsSave) { needsSave = false; saveState(); } }
+function pushState() {
+    if (!db) return;
+    if (isEmptyState(state) && cloudHadData) return;   // boş durumu dolu buluta yazma
+    try {
+        let clean = JSON.parse(JSON.stringify(state));  // undefined alanlar Firestore'u çökertmesin
+        db.collection("cepButce").doc("anaVeri").set(clean).catch(e => { showToast('Bulut kaydı başarısız: ' + (e && e.message ? e.message : '')); });
+    } catch (e) { showToast('Bulut kaydı başarısız: ' + e.message); }
+}
 
 function initFirebase() {
     try {
@@ -542,11 +595,13 @@ function initFirebase() {
         db = firebase.firestore();
         let ref = db.collection("cepButce").doc("anaVeri");
         ref.get().then(doc => {
-            if (!doc.exists) { ref.set(state); }
+            if (!doc.exists) { if (!isEmptyState(state)) pushState(); }
             else {
                 let cloud = doc.data();
+                lastCloudStamp = Math.max(lastCloudStamp, stampOf(cloud));
+                cloudHadData = !isEmptyState(cloud);
                 if (cloud && cloud.transactions && cloudIsNewer(cloud)) adoptCloud(cloud);
-                else if (stampOf(state) > stampOf(cloud)) ref.set(state);
+                else if (!isEmptyState(state) && stampOf(state) > stampOf(cloud)) pushState();
             }
             afterCloudCheck();
         }).catch(e => { afterCloudCheck(); });
@@ -554,8 +609,10 @@ function initFirebase() {
             if (doc.metadata && doc.metadata.hasPendingWrites) return;
             if (doc.exists) {
                 let cloud = doc.data();
+                lastCloudStamp = Math.max(lastCloudStamp, stampOf(cloud));
+                cloudHadData = !isEmptyState(cloud);
                 setText('sync-status', 'Canlı bağlı');
-                if (cloud && cloud.transactions && stampOf(cloud) > stampOf(state)) adoptCloud(cloud);
+                if (cloud && cloud.transactions && (stampOf(cloud) > stampOf(state) || (isEmptyState(state) && !isEmptyState(cloud)))) adoptCloud(cloud);
             }
         });
     } catch (e) { afterCloudCheck(); }
@@ -563,9 +620,10 @@ function initFirebase() {
 
 function saveState() {
     if (isSyncingFromCloud) return;
-    state.lastUpdated = Date.now();
-    localStorage.setItem(STORE_KEY, JSON.stringify(state));
-    if (db) db.collection("cepButce").doc("anaVeri").set(state).catch(e => {});
+    // Saat farkı olsa bile damga her zaman bulutta görülenden ileri olsun
+    state.lastUpdated = Math.max(Date.now(), lastCloudStamp + 1, stampOf(state) + 1);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    pushState();
 }
 
 // =====================================================
@@ -580,7 +638,7 @@ function getChronologicalMonths() {
 function calculateMonthFinancials(targetMonthStr) {
     let chrono = getChronologicalMonths();
     let ti = chrono.indexOf(targetMonthStr);
-    let devreden = 0, g = 0, d = 0, running = 0;
+    let devreden = 0, g = 0, d = 0, running = parseFloat(state.settings && state.settings.openingBalance) || 0;
     for (let i = 0; i <= ti; i++) {
         let tx = state.transactions.filter(t => t.date === chrono[i]);
         let gg = tx.filter(t => t.type === 'Gelir').reduce((a, b) => a + b.amount, 0);
@@ -620,21 +678,69 @@ function nextMonth() { activeMonthIndex++; if (activeMonthIndex > 11) { activeMo
 // =====================================================
 // KALEMLER: Gelirler (state.incomes) ve Borçlar/Ödemeler (state.debts)
 // monthly = tutar, count = taksit sayısı (0 = süresiz), paid = tamamlanan, payDay = ayın günü (0 = girilmedi)
+// sched = { 'YYYY-MM': tutar } aylık değişen tutar planı (Excel tablosu gibi); repeatLast = plan bitince son tutarla devam
 // =====================================================
 function coll(kind) { return kind === 'in' ? state.incomes : state.debts; }
-function itemActive(it) { return it.count === 0 || it.paid < it.count; }
-function itemRemaining(it) { return it.count === 0 ? 0 : Math.max(0, it.count - it.paid) * it.monthly; }
-function doneThisMonth(it) { return it.lastPaid === monthKey(new Date()); }
-function hasOcc(it) { if (it.count === 0) return true; return (it.paid - (doneThisMonth(it) ? 1 : 0)) < it.count; }
-function isPending(it) { return hasOcc(it) && !doneThisMonth(it); }
-function sumMonthly(list) { return list.reduce((a, x) => a + x.monthly, 0); }
+function curKey() { return monthKey(new Date()); }
+function keyOfYM(y, m) { return y + '-' + String(m + 1).padStart(2, '0'); }
+function ymFromKey(k) { let p = k.split('-'); return [parseInt(p[0], 10), parseInt(p[1], 10) - 1]; }
+function shiftYM(y, m, d) { let t = y * 12 + m + d; return [Math.floor(t / 12), ((t % 12) + 12) % 12]; }
+function monthsFromNow(y, m) { let n = new Date(); return (y - n.getFullYear()) * 12 + (m - n.getMonth()); }
 
-function nextOcc(it) {
-    let t = new Date(), y = t.getFullYear(), m = t.getMonth();
-    if (doneThisMonth(it)) { m++; if (m > 11) { m = 0; y++; } }
-    let dim = new Date(y, m + 1, 0).getDate();
-    return new Date(y, m, Math.min(it.payDay, dim));
+function amountFor(it, key) {
+    if (!it.sched) return it.monthly;
+    if (it.sched[key] !== undefined) return it.sched[key];
+    let ks = Object.keys(it.sched).sort();
+    if (ks.length === 0) return 0;
+    let last = ks[ks.length - 1];
+    if (it.repeatLast && key > last) return it.sched[last];
+    return 0;
 }
+function itemActive(it) {
+    if (it.sched) { if (it.repeatLast) return true; let ck = curKey(); return Object.keys(it.sched).some(k => it.sched[k] > 0 && k >= ck); }
+    return it.count === 0 || it.paid < it.count;
+}
+function doneThisMonth(it) { return it.lastPaid === curKey(); }
+function hasOcc(it) {
+    if (it.sched) return amountFor(it, curKey()) > 0;
+    if (it.count === 0) return true;
+    return (it.paid - (doneThisMonth(it) ? 1 : 0)) < it.count;
+}
+function isPending(it) { return hasOcc(it) && !doneThisMonth(it); }
+function sumMonthly(list) { let ck = curKey(); return list.reduce((a, x) => a + amountFor(x, ck), 0); }
+function itemRemaining(it) { return (it.sched || it.count === 0) ? 0 : Math.max(0, it.count - it.paid) * it.monthly; }
+function curAmount(it) {
+    if (!it.sched) return it.monthly;
+    let ck = curKey(), a = amountFor(it, ck);
+    if (a > 0) return a;
+    let pos = Object.keys(it.sched).filter(k => it.sched[k] > 0).sort();
+    let nx = pos.filter(k => k > ck);
+    if (nx.length) return it.sched[nx[0]];
+    return pos.length ? it.sched[pos[pos.length - 1]] : it.monthly;
+}
+// k ay sonrası için tutar (0 = bu ay). Plan tablosu ve ana sayfa listesi bunu kullanır.
+function occAmount(it, k) {
+    let n = new Date(), sm = shiftYM(n.getFullYear(), n.getMonth(), k);
+    if (it.sched) return amountFor(it, keyOfYM(sm[0], sm[1]));
+    if (it.count === 0) return it.monthly;
+    let s = doneThisMonth(it) ? 1 : 0, r = Math.max(0, it.count - it.paid);
+    if (k >= s && k < s + r) return it.monthly;
+    if (k === 0 && s === 1) return it.monthly;
+    return 0;
+}
+function nextOccInfo(it) {
+    let n = new Date(), y = n.getFullYear(), m = n.getMonth(), s = doneThisMonth(it) ? 1 : 0;
+    for (let k = s; k < 60; k++) {
+        let amt = occAmount(it, k);
+        if (amt > 0) {
+            let sm = shiftYM(y, m, k), dim = new Date(sm[0], sm[1] + 1, 0).getDate();
+            return { date: new Date(sm[0], sm[1], Math.min(it.payDay, dim)), amount: amt, k };
+        }
+    }
+    let dim = new Date(y, m + 1, 0).getDate();
+    return { date: new Date(y, m, Math.min(it.payDay || 1, dim)), amount: curAmount(it), k: 0 };
+}
+function nextOcc(it) { return nextOccInfo(it).date; }
 
 function cdText(name, left) {
     let n = esc(name);
@@ -659,18 +765,19 @@ function openDoneModal(kind, id) {
     let it = coll(kind).find(x => x.id === id);
     if (!it) return;
     doneCtx = { kind, id };
+    let amt = amountFor(it, curKey()); if (!(amt > 0)) amt = curAmount(it);
     setText('done-title', (kind === 'in' ? 'Geldi: ' : 'Ödendi: ') + it.name);
     setText('done-label', kind === 'in' ? 'Gelen tutar (₺)' : 'Ödenen tutar (₺)');
-    setVal('done-amount', toMoneyStr(it.monthly));
+    setVal('done-amount', toMoneyStr(amt));
     openModalEl('done-modal');
 }
 function confirmDone() {
     if (!doneCtx) return;
     let amt = parseMoney(getVal('done-amount'));
     if (isNaN(amt) || amt < 0) { alert('Geçerli bir tutar girin.'); return; }
-    markDone(doneCtx.kind, doneCtx.id, amt);
-    doneCtx = null;
+    let ctx = doneCtx; doneCtx = null;
     closeModalEl('done-modal');
+    markDone(ctx.kind, ctx.id, amt);
 }
 function markDone(kind, id, amount) {
     let it = coll(kind).find(x => x.id === id);
@@ -680,7 +787,7 @@ function markDone(kind, id, amount) {
     it.lastPaid = monthKey(now);
     if (state.settings.autoLedger) {
         state.transactions.push({
-            id: Date.now(), name: kind === 'in' ? it.name : `${it.name}`, amount,
+            id: Date.now(), name: it.name, amount,
             type: kind === 'in' ? 'Gelir' : 'Gider', category: kind === 'in' ? 'Gelir' : 'Gider',
             date: mStrOf(now.getFullYear(), now.getMonth()), itemId: id, itemKey: it.lastPaid
         });
@@ -707,11 +814,15 @@ function openItemModal(kind, id) {
     setHTML('i-type', types.map(t => `<option value="${t}">${t}</option>`).join(''));
     setVal('i-name', it ? it.name : '');
     setVal('i-type', it ? it.type : types[0]);
-    setVal('i-amount', it ? toMoneyStr(it.monthly) : '');
-    let repeat = !it ? 'monthly' : (it.count === 0 ? 'monthly' : (it.count === 1 ? 'once' : 'installment'));
+    let amtEl = document.getElementById('i-amount');
+    setVal('i-amount', it ? toMoneyStr(curAmount(it)) : '');
+    if (amtEl) amtEl.readOnly = !!(it && it.sched);
+    setText('i-sched-hint', it && it.sched ? 'Bu kalemin tutarı aylara göre değişiyor; tutarları Plan sekmesinde hücreye dokunarak düzenle.' : '');
+    let repeat = !it ? 'monthly' : ((it.sched || it.count === 0) ? 'monthly' : (it.count === 1 ? 'once' : 'installment'));
     setVal('i-repeat', repeat);
-    setVal('i-count', it && it.count > 1 ? it.count : '');
-    setVal('i-paid', it && it.count > 1 ? it.paid : '0');
+    let rep = document.getElementById('i-repeat'); if (rep) rep.disabled = !!(it && it.sched);
+    setVal('i-count', it && !it.sched && it.count > 1 ? it.count : '');
+    setVal('i-paid', it && !it.sched && it.count > 1 ? it.paid : '0');
     setVal('i-day', it && it.payDay ? it.payDay : '');
     let chk = document.getElementById('i-donethis'); if (chk) chk.checked = it ? doneThisMonth(it) : false;
     setText('i-done-label', kind === 'in' ? 'Bu ayın geliri geldi (yukarıdaki sayıya dahil)' : 'Bu ayın ödemesi yapıldı (yukarıdaki sayıya dahil)');
@@ -719,43 +830,84 @@ function openItemModal(kind, id) {
     openModalEl('item-modal');
 }
 function onItemRepeatChange() {
-    let r = getVal('i-repeat');
     let w = document.getElementById('i-inst-wrap');
-    if (w) w.classList.toggle('hidden', r !== 'installment');
+    if (w) w.classList.toggle('hidden', getVal('i-repeat') !== 'installment');
 }
 function saveItem() {
     if (!itemCtx) return;
-    let kind = itemCtx.kind;
-    let name = getVal('i-name').trim(), type = getVal('i-type'), amount = parseMoney(getVal('i-amount'));
-    let repeat = getVal('i-repeat');
+    let kind = itemCtx.kind, list = coll(kind);
+    let it = itemCtx.id ? list.find(x => x.id === itemCtx.id) : null;
+    let name = getVal('i-name').trim(), type = getVal('i-type'), amount = it && it.sched ? it.monthly : parseMoney(getVal('i-amount'));
+    let repeat = it && it.sched ? 'monthly' : getVal('i-repeat');
     let dayRaw = getVal('i-day').trim(), day = dayRaw === '' ? 0 : parseInt(dayRaw, 10);
     if (!name || isNaN(amount) || amount <= 0) { alert('Ad ve tutarı girin.'); return; }
     if (isNaN(day) || day < 0 || day > 31) { alert('Gün 1 ile 31 arasında olmalı.'); return; }
     let count = 0, paid = 0;
-    if (repeat === 'once') { count = 1; }
+    if (repeat === 'once') count = 1;
     else if (repeat === 'installment') {
         count = parseInt(getVal('i-count'), 10); paid = parseInt(getVal('i-paid'), 10);
         if (isNaN(paid)) paid = 0;
         if (isNaN(count) || count < 2) { alert('Taksit sayısı en az 2 olmalı.'); return; }
         if (paid < 0 || paid > count) { alert('Ödenen sayı 0 ile toplam taksit arasında olmalı.'); return; }
     }
-    let curKey = monthKey(new Date());
     let chk = document.getElementById('i-donethis'); let done = chk ? chk.checked : false;
-    let list = coll(kind);
-    let it = itemCtx.id ? list.find(x => x.id === itemCtx.id) : null;
     if (it) {
         let wasDone = doneThisMonth(it);
-        it.name = name; it.type = type; it.monthly = amount; it.count = count; it.payDay = day;
-        it.paid = repeat === 'installment' ? paid : (repeat === 'once' ? Math.min(it.paid, 1) : it.paid);
-        if (done) it.lastPaid = curKey; else if (wasDone) it.lastPaid = '';
+        it.name = name; it.type = type; it.payDay = day;
+        if (!it.sched) {
+            it.monthly = amount; it.count = count;
+            it.paid = repeat === 'installment' ? paid : (repeat === 'once' ? Math.min(it.paid, 1) : it.paid);
+        }
+        if (done) it.lastPaid = curKey(); else if (wasDone) it.lastPaid = '';
     } else {
-        list.push({ id: Date.now(), name, type, monthly: amount, count, paid: repeat === 'once' ? (done ? 1 : 0) : paid, payDay: day, lastPaid: done ? curKey : '' });
+        list.push({ id: Date.now(), name, type, monthly: amount, count, paid: repeat === 'once' ? (done ? 1 : 0) : paid, payDay: day, lastPaid: done ? curKey() : '' });
     }
-    saveState(); closeModalEl('item-modal'); renderView();
+    closeModalEl('item-modal'); saveState(); renderView();
 }
 function deleteItem(kind, id) {
     if (!confirm('Bu kalem silinsin mi? (Geçmiş hareketler kalır.)')) return;
     if (kind === 'in') state.incomes = state.incomes.filter(x => x.id !== id); else state.debts = state.debts.filter(x => x.id !== id);
+    saveState(); renderView();
+}
+
+// ---------- Plan hücresi düzenleme ----------
+let cellCtx = null;
+function openCellModal(kind, id, key) {
+    let it = coll(kind).find(x => x.id === id);
+    if (!it) return;
+    if (!it.sched && it.count > 1) { alert('Taksitli kalemlerin tutarı sabittir. Tutarı değiştirmek için kalemi düzenleyin.'); return; }
+    cellCtx = { kind, id, key };
+    let ym = ymFromKey(key), k = monthsFromNow(ym[0], ym[1]);
+    let cur = occAmount(it, k);
+    setText('cell-title', `${it.name} · ${mStrOf(ym[0], ym[1])}`);
+    setVal('c-amount', cur > 0 ? toMoneyStr(cur) : '');
+    let ap = document.getElementById('c-apply'); if (ap) ap.checked = false;
+    openModalEl('cell-modal');
+}
+function convertToSched(it) {
+    let n = new Date(), y = n.getFullYear(), m = n.getMonth();
+    let s = {};
+    for (let k = 0; k <= 24; k++) { let a = occAmount(it, k); if (a > 0) { let sm = shiftYM(y, m, k); s[keyOfYM(sm[0], sm[1])] = a; } }
+    it.sched = s;
+    it.repeatLast = it.count === 0;
+    it.count = 0;
+}
+function saveCell() {
+    if (!cellCtx) return;
+    let it = coll(cellCtx.kind).find(x => x.id === cellCtx.id);
+    if (!it) return;
+    let amt = parseMoney(getVal('c-amount')); if (isNaN(amt) || amt < 0) amt = 0;
+    let ap = document.getElementById('c-apply'); let apply = ap ? ap.checked : false;
+    if (!it.sched) convertToSched(it);
+    let key = cellCtx.key;
+    if (amt > 0) it.sched[key] = amt; else it.sched[key] = 0;
+    if (apply) {
+        let ym = ymFromKey(key);
+        for (let j = 1; j <= 36; j++) { let sm = shiftYM(ym[0], ym[1], j); it.sched[keyOfYM(sm[0], sm[1])] = amt; }
+        it.repeatLast = amt > 0;
+    }
+    it.monthly = curAmount(it);
+    closeModalEl('cell-modal'); cellCtx = null;
     saveState(); renderView();
 }
 
@@ -772,7 +924,7 @@ function openTxModal(opts) {
     opts = opts || {};
     let tx = opts.id ? state.transactions.find(t => t.id === opts.id) : null;
     txCtx = { id: tx ? tx.id : null };
-    setText('tx-title', tx ? 'Hareketi düzenle' : 'Hızlı kayıt');
+    setText('tx-title', tx ? 'Hareketi düzenle' : (opts.type === 'Gelir' ? 'Gelir ekle' : (opts.type === 'Gider' ? 'Gider ekle' : 'Hızlı kayıt')));
     setVal('t-type', tx ? tx.type : (opts.type || 'Gider'));
     fillTxCats(tx ? tx.category : (opts.category || null));
     setVal('t-name', tx ? tx.name : (opts.name || ''));
@@ -789,7 +941,7 @@ function saveTx() {
     } else {
         state.transactions.push({ id: Date.now(), name, amount, type, category: cat, date: getActiveMonthString() });
     }
-    saveState(); closeModalEl('tx-modal'); renderView();
+    closeModalEl('tx-modal'); saveState(); renderView();
 }
 function deleteTx(id) {
     if (!confirm('Hareket silinsin mi?')) return;
@@ -798,82 +950,99 @@ function deleteTx(id) {
 }
 
 // =====================================================
-// EKRAN: ANA SAYFA
+// EKRAN: ANA SAYFA (eski düzen + geri sayım + aylık liste)
 // =====================================================
+function monthListHTML(kind) {
+    let inc = kind === 'in', aStr = getActiveMonthString();
+    let k = monthsFromNow(activeYear, activeMonthIndex);
+    let rows = state.transactions.filter(t => t.date === aStr && t.type === (inc ? 'Gelir' : 'Gider')).sort((a, b) => b.id - a.id);
+    let total = rows.reduce((a, t) => a + t.amount, 0);
+    let planned = [];
+    if (k === 0) planned = coll(kind).filter(isPending).map(it => ({ it, amt: amountFor(it, curKey()) > 0 ? amountFor(it, curKey()) : curAmount(it) }));
+    else if (k > 0) planned = coll(kind).map(it => ({ it, amt: occAmount(it, k) })).filter(o => o.amt > 0);
+    planned.sort((a, b) => (a.it.payDay || 99) - (b.it.payDay || 99));
+    let planTotal = planned.reduce((a, o) => a + o.amt, 0);
+    let ledgerRows = rows.map(t => `<div class="ledger-row"><div class="nm">${esc(t.name)} <span class="sub">(${esc(t.category)})</span></div>
+        <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}">${inc ? '+' : '-'}${fmt0(t.amount)} ₺</b>
+        <button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('');
+    let plannedRows = planned.map(o => `<div class="ledger-row pending"><div class="nm">${esc(o.it.name)} <span class="sub">${o.it.payDay ? '· ayın ' + o.it.payDay + '. günü' : ''} · ${k === 0 ? 'bekliyor' : 'planlanan'}</span></div>
+        <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}" style="opacity:.8">${fmt0(o.amt)} ₺</b>
+        ${k === 0 ? `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${o.it.id})">${inc ? 'Geldi' : 'Ödendi'}</button>` : ''}</div></div>`).join('');
+    return `<div><div class="list-h ${inc ? 'g' : 'r'}"><span>${inc ? 'GELİR' : 'GİDER'} · ${aStr.toUpperCase()}</span>
+        <b>${inc ? '+' : '-'}${fmt0(total)} ₺${planTotal > 0 ? ` <span style="opacity:.7;font-weight:600">(+${fmt0(planTotal)} ${k === 0 ? 'bekleyen' : 'planlanan'})</span>` : ''}</b></div>
+        ${ledgerRows}${plannedRows}${!ledgerRows && !plannedRows ? '<div class="empty">Bu ay için kayıt yok.</div>' : ''}</div>`;
+}
+
 function homeHTML() {
-    let curStr = currentMonthStr(), aStr = getActiveMonthString(), isCur = aStr === curStr;
+    let now = new Date(), curStr = currentMonthStr(), aStr = getActiveMonthString(), isCur = aStr === curStr;
+    let k = monthsFromNow(activeYear, activeMonthIndex);
     let inOcc = state.incomes.filter(hasOcc), outOcc = state.debts.filter(hasOcc);
     let inPend = sumMonthly(inOcc.filter(isPending)), outPend = sumMonthly(outOcc.filter(isPending));
     let fin = calculateMonthFinancials(aStr);
     let pf = portfolioInfo();
-    let monthTx = state.transactions.filter(t => t.date === aStr);
-    let fonYat = monthTx.filter(t => t.category === 'Fon Yatırımı').reduce((x, t) => x + t.amount, 0);
-    let fonCek = monthTx.filter(t => t.category === 'Fondan Çek').reduce((x, t) => x + t.amount, 0);
+    let planIn = k > 0 ? state.incomes.reduce((a, it) => a + occAmount(it, k), 0) : 0;
+    let planOut = k > 0 ? state.debts.reduce((a, it) => a + occAmount(it, k), 0) : 0;
 
-    let stats = `
-    <div class="row-between"><div class="title">Aylık özet</div><div class="monthsw"><button onclick="prevMonth()">‹</button><b>${aStr}</b><button onclick="nextMonth()">›</button></div></div>
-    <div class="grid stats">
-        <div class="card"><div class="title">Bu ay gelir</div><div class="value green">${fmt0(fin.gelir)} ₺</div>
-            <div class="sub">${isCur ? 'Bekleyen gelir: ' + fmt0(inPend) + ' ₺' : 'Kayıtlı tüm gelir hareketleri'}${fonCek ? ' · fondan çekim ' + fmt0(fonCek) + ' ₺ dahil' : ''}</div></div>
-        <div class="card"><div class="title">Bu ay gider</div><div class="value orange">${fmt0(fin.gider)} ₺</div>
-            <div class="sub">${isCur ? 'Bekleyen ödeme: ' + fmt0(outPend) + ' ₺' : 'Kayıtlı tüm gider hareketleri'}${fonYat ? ' · fona yatırım ' + fmt0(fonYat) + ' ₺ dahil' : ''}</div></div>
-        <div class="card"><div class="title">Devreden</div><div class="value">${fmt0(fin.devreden)} ₺</div><div class="sub">Önceki aylardan</div></div>
-        <div class="card"><div class="title">Net kalan (devirli)</div><div class="value ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
-            <div class="sub">${isCur ? 'Ay sonu tahmini: ' + fmt0(fin.kasa + inPend - outPend) + ' ₺' : 'Devreden + gelir − gider'}</div></div>
+    let hero1 = `<div class="hero">
+        <div class="title">NET KALAN (DEVİRLİ) · ${aStr.toUpperCase()}</div>
+        <div class="big ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
+        <div class="line"><span>Devreden bakiye</span><b>${fmt0(fin.devreden)} ₺</b></div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('income')"><span>Bu ay gelir</span><b class="green">+${fmt0(fin.gelir)} ₺</b></div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('debt')"><span>Bu ay gider</span><b class="red">-${fmt0(fin.gider)} ₺</b></div>
+        ${isCur ? `<div class="line"><span>Bekleyen gelir</span><b class="green">+${fmt0(inPend)} ₺</b></div>
+        <div class="line"><span>Bekleyen ödeme</span><b class="red">-${fmt0(outPend)} ₺</b></div>
+        <div class="line"><span>Ay sonu tahmini</span><b>${fmt0(fin.kasa + inPend - outPend)} ₺</b></div>` : ''}
+        ${k > 0 ? `<div class="line"><span>Planlanan gelir</span><b class="green">+${fmt0(planIn)} ₺</b></div>
+        <div class="line"><span>Planlanan gider</span><b class="red">-${fmt0(planOut)} ₺</b></div>
+        <div class="line"><span>Planlanan net</span><b>${fmt0(planIn - planOut)} ₺</b></div>` : ''}
+    </div>`;
+    let hero2 = `<div class="hero v" style="cursor:pointer" onclick="changeTab('fund')">
+        <div class="title violet">GÜNCEL TOPLAM PORTFÖY</div>
+        <div class="big">${fmt0(pf.fonTotal)} ₺</div>
+        <div class="line"><span>Toplam kâr</span><b class="${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺</b></div>
+        <div class="line"><span>Anapara</span><b>${fmt0(pf.principal)} ₺</b></div>
+        <div class="line"><span>Son güncellemedeki kâr</span><b class="${pf.gunlukKar >= 0 ? 'green' : 'red'}">${pf.gunlukKar >= 0 ? '+' : ''}${fmt0(pf.gunlukKar)} ₺</b></div>
     </div>`;
 
-    let list = (kind, tone) => {
-        return coll(kind).filter(x => itemActive(x) && x.payDay > 0).map(x => ({ it: x, next: nextOcc(x) })).map(o => ({ it: o.it, next: o.next, left: daysUntil(o.next) }))
-            .sort((a, b) => a.left - b.left).map(o => {
-                let it = o.it, dn = doneThisMonth(it);
-                let sub = `${fmtDate(o.next)} · ${fmt0(it.monthly)} ₺${it.count > 1 ? ` · ${it.paid}/${it.count}` : ''}${dn ? ' · ' + (kind === 'in' ? 'bu ay geldi ✓' : 'bu ay ödendi ✓') : ''}`;
-                let act = dn ? '' : `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${it.id})">${kind === 'in' ? 'Geldi' : 'Ödendi'}</button>`;
-                return cdRow(tone, o.left, cdText(it.name, o.left), sub, act);
-            }).join('');
-    };
+    let list = (kind, tone) => coll(kind).filter(x => itemActive(x) && x.payDay > 0).map(x => { let o = nextOccInfo(x); return { it: x, next: o.date, amt: o.amount, left: daysUntil(o.date) }; })
+        .sort((a, b) => a.left - b.left).map(o => {
+            let it = o.it, dn = doneThisMonth(it);
+            let sub = `${fmtDate(o.next)} · ${fmt0(o.amt)} ₺${it.count > 1 ? ` · ${it.paid}/${it.count}` : ''}${dn ? ' · ' + (kind === 'in' ? 'bu ay geldi ✓' : 'bu ay ödendi ✓') : ''}`;
+            let act = dn ? '' : `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${it.id})">${kind === 'in' ? 'Geldi' : 'Ödendi'}</button>`;
+            return cdRow(tone, o.left, cdText(it.name, o.left), sub, act);
+        }).join('');
     let inRows = list('in', 'in'), outRows = list('debt', 'out');
-
     let vadeRows = state.earnings.filter(e => !e.done).map(e => ({ e, left: daysUntil(parseISO(earningEnd(e))) })).sort((a, b) => a.left - b.left).map(o => {
         let e = o.e, left = o.left;
         let main = left < 0 ? `<b>${esc(e.name)}</b> vadesi <b>${-left} gün önce</b> doldu` : (left === 0 ? `<b>${esc(e.name)}</b> vadesi bugün doluyor` : `<b>${esc(e.name)}</b> vadesi için <b>${left} gün</b> kaldı`);
-        let sub = `${fmtDateY(parseISO(earningEnd(e)))} · net +${fmt2(e.net)} ₺`;
-        return cdRow('vade', left, main, sub, `<button class="btn btn-sm" onclick="toggleEarningDone(${e.id})">Tamamlandı</button>`);
+        return cdRow('vade', left, main, `${fmtDateY(parseISO(earningEnd(e)))} · net +${fmt2(e.net)} ₺`, `<button class="btn btn-sm" onclick="toggleEarningDone(${e.id})">Tamamlandı</button>`);
     }).join('');
 
     let noDay = state.incomes.filter(x => itemActive(x) && !x.payDay).length + state.debts.filter(x => itemActive(x) && !x.payDay).length;
-    let notice = noDay > 0 ? `<div class="notice"><span>📌 <b>${noDay} kalem</b> için ayın günü girilmemiş. Günleri girince burada geri sayım görünür.</span>
+    let notice = noDay > 0 ? `<div class="notice"><span>📌 <b>${noDay} kalem</b> için ayın günü girilmemiş. Günleri girince geri sayım görünür.</span>
         <span class="row-gap"><button class="btn btn-sm" onclick="changeTab('income')">Gelirler</button><button class="btn btn-sm" onclick="changeTab('debt')">Borçlar</button></span></div>` : '';
-
-    let empty = (state.incomes.length + state.debts.length === 0) ? `<div class="card empty">Henüz kalem yok. Gelirlerini ve ödemelerini ekle; ayın hangi günü olduklarını girince geri sayım burada görünür.
+    let empty = (state.incomes.length + state.debts.length === 0 && state.transactions.length === 0) ? `<div class="card empty">Henüz kayıt yok. Gelir ve ödemelerini ekle; günleri girince geri sayım burada görünür. Eski planın varsa Ayarlar'dan yedeği geri yükleyebilirsin.
         <div class="row-gap" style="justify-content:center;margin-top:14px"><button class="btn btn-primary" onclick="openItemModal('in')">＋ Gelir ekle</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme ekle</button></div></div>` : '';
 
     let colCard = (title, sub, rows, emptyMsg, btn) => `<div class="card"><div class="card-h"><div><h3>${title}</h3><div class="sub">${sub}</div></div>${btn}</div>
         <div class="cd-list">${rows || `<div class="empty">${emptyMsg}</div>`}</div></div>`;
 
-    let totalP = state.earnings.filter(e => !e.done).reduce((a, e) => a + e.principal, 0);
-    let totalN = state.earnings.filter(e => !e.done).reduce((a, e) => a + e.net, 0);
-    let actCount = state.earnings.filter(e => !e.done).length;
-
     return `<div class="wrap stack">
+        <div class="grid cols-2">${hero1}${hero2}</div>
         <div class="row-gap">
-            <button class="btn btn-primary" onclick="openItemModal('in')">＋ Gelir</button>
-            <button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme</button>
-            <button class="btn" onclick="openTxModal()">⚡ Hızlı kayıt</button>
-            <button class="btn" onclick="changeTab('earn')">🧮 Kazanç hesapla</button>
+            <button class="btn btn-primary" onclick="openTxModal({type:'Gelir'})">＋ Gelir</button>
+            <button class="btn btn-primary" onclick="openTxModal({type:'Gider'})">－ Gider</button>
+            <button class="btn" onclick="changeTab('plan')">📅 Plan</button>
+            <button class="btn" onclick="changeTab('earn')">🧮 Kazanç</button>
         </div>
-        ${stats}
         ${notice}${empty}
         <div class="grid cols-3">
             ${colCard('Gelirler', 'Ne zaman gelecek', inRows, 'Gün girilmiş gelir yok.', `<button class="btn btn-sm" onclick="changeTab('income')">Tümü</button>`)}
             ${colCard('Ödemeler & borçlar', 'Ne zaman ödenecek', outRows, 'Gün girilmiş ödeme yok.', `<button class="btn btn-sm" onclick="changeTab('debt')">Tümü</button>`)}
             ${colCard('Vadeli hesaplar', 'Vade tarihine kalan', vadeRows, 'Aktif vadeli hesap yok.', `<button class="btn btn-sm" onclick="changeTab('earn')">Hesapla</button>`)}
         </div>
-        <div class="grid cols-2">
-            <div class="card" style="cursor:pointer" onclick="changeTab('fund')"><div class="title">Güncel portföy</div><div class="value violet">${fmt0(pf.fonTotal)} ₺</div>
-                <div class="sub ${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺ toplam kâr · anapara ${fmt0(pf.principal)} ₺</div></div>
-            <div class="card" style="cursor:pointer" onclick="changeTab('earn')"><div class="title">Vadeli hesaplar</div><div class="value teal">${fmt0(totalP)} ₺</div>
-                <div class="sub">${actCount} aktif hesap · vadelerde beklenen net getiri +${fmt0(totalN)} ₺</div></div>
-        </div>
+        <div class="sec-title">Aylık liste · ${aStr}</div>
+        <div class="grid cols-2" style="align-items:start">${monthListHTML('in')}${monthListHTML('debt')}</div>
     </div>`;
 }
 
@@ -883,38 +1052,25 @@ function homeHTML() {
 function itemCard(kind, it) {
     let inc = kind === 'in', act = itemActive(it), dn = doneThisMonth(it);
     let left = (act && it.payDay > 0) ? daysUntil(nextOcc(it)) : null;
-    let meta = it.count === 0 ? 'Her ay' : (it.count === 1 ? 'Tek sefer' : `${it.paid}/${it.count} ${inc ? 'kez geldi' : 'taksit ödendi'}`);
-    let progress = it.count > 1 ? `<div class="bar" style="margin:2px 0"><i style="width:${Math.min(100, it.paid / it.count * 100)}%;background:${inc ? 'var(--green)' : 'var(--orange)'}"></i></div>` : '';
+    let meta = it.sched ? 'Aylık plan' : (it.count === 0 ? 'Her ay' : (it.count === 1 ? 'Tek sefer' : `${it.paid}/${it.count} ${inc ? 'kez geldi' : 'taksit ödendi'}`));
+    let progress = (!it.sched && it.count > 1) ? `<div class="bar" style="margin:2px 0"><i style="width:${Math.min(100, it.paid / it.count * 100)}%;background:${inc ? 'var(--green)' : 'var(--orange)'}"></i></div>` : '';
     let dayBadge = it.payDay > 0 ? badge(`Ayın ${it.payDay}. günü`, 'b-blue') : badge('Gün girilmedi', 'b-amber');
     let stateBadge = '';
     if (!act) stateBadge = badge('Tamamlandı', 'b-green');
     else if (dn) stateBadge = badge(inc ? 'Bu ay geldi ✓' : 'Bu ay ödendi ✓', 'b-green');
     else if (left !== null) stateBadge = left < 0 && !inc ? badge(`${-left} gün gecikti`, 'b-red') : (left < 0 ? badge(`${-left} gün geçti`, 'b-amber') : (left === 0 ? badge('Bugün', 'b-amber') : badge(`${left} gün kaldı`, left <= 3 && !inc ? 'b-amber' : '')));
-    let extra = (!inc && it.count > 1) ? `<div class="sub">Kalan: ${fmt0(itemRemaining(it))} ₺ (${it.count - it.paid} taksit)</div>` : '';
+    let extra = (!inc && !it.sched && it.count > 1) ? `<div class="sub">Kalan: ${fmt0(itemRemaining(it))} ₺ (${it.count - it.paid} taksit)</div>` : '';
+    let nextAmt = it.sched && act ? (() => { let o = nextOccInfo(it); return o.amount !== curAmount(it) ? `<div class="sub">Sonraki ay: ${fmt0(o.amount)} ₺</div>` : ''; })() : '';
     let actions = '';
-    if (act && !dn) actions += `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${it.id})">${inc ? 'Geldi' : 'Ödendi'}</button>`;
+    if (act && !dn && hasOcc(it)) actions += `<button class="btn btn-sm btn-ok" onclick="openDoneModal('${kind}',${it.id})">${inc ? 'Geldi' : 'Ödendi'}</button>`;
     if (dn) actions += `<button class="btn btn-sm" onclick="undoItem('${kind}',${it.id})">↩ Geri al</button>`;
     actions += `<button class="icon-btn" onclick="openItemModal('${kind}',${it.id})" title="Düzenle">✏️</button><button class="icon-btn danger" onclick="deleteItem('${kind}',${it.id})" title="Sil">✕</button>`;
     return `<div class="item ${!it.payDay && act ? 'nodate' : ''} ${!act ? 'finished' : ''}">
         <div class="item-top"><div><div class="item-name">${esc(it.name)}</div><div class="sub">${esc(it.type)} · ${meta}</div></div>
-            <div class="item-amount ${inc ? 'green' : 'orange'}">${fmt0(it.monthly)} ₺</div></div>
-        ${progress}${extra}
+            <div class="item-amount ${inc ? 'green' : 'red'}">${fmt0(curAmount(it))} ₺</div></div>
+        ${progress}${extra}${nextAmt}
         <div class="row-gap">${dayBadge}${stateBadge}</div>
         <div class="item-foot"><span></span><div class="row-gap">${actions}</div></div>
-    </div>`;
-}
-
-function ledgerHTML(kind) {
-    let inc = kind === 'in', aStr = getActiveMonthString();
-    let rows = state.transactions.filter(t => t.date === aStr && t.type === (inc ? 'Gelir' : 'Gider')).sort((a, b) => b.id - a.id);
-    let total = rows.reduce((a, t) => a + t.amount, 0);
-    return `<div class="card">
-        <div class="card-h"><div><h3>Hareketler</h3><div class="sub">${inc ? 'Gelen' : 'Yapılan'} toplam: <b class="${inc ? 'green' : 'orange'}">${fmt0(total)} ₺</b></div></div>
-            <div class="row-gap"><div class="monthsw"><button onclick="prevMonth()">‹</button><b>${aStr}</b><button onclick="nextMonth()">›</button></div></div></div>
-        ${rows.length === 0 ? '<div class="empty">Bu ay için hareket yok.</div>' : rows.map(t => `<div class="ledger-row">
-            <div style="min-width:0"><div class="bold" style="word-break:break-word">${esc(t.name)}</div><div class="sub">${esc(t.category)}</div></div>
-            <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'orange'}">${inc ? '+' : '-'}${fmt0(t.amount)} ₺</b>
-            <button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('')}
     </div>`;
 }
 
@@ -925,14 +1081,21 @@ function itemsTabHTML(kind) {
     let ordered = noDay.concat(withDay);
     let occ = list.filter(hasOcc);
     let pend = sumMonthly(occ.filter(isPending));
+    let fn = calculateMonthFinancials(currentMonthStr());
     let st = ledgerStats(currentMonthStr());
     let stats = inc ? `
-        <div class="card"><div class="title">Aylık beklenen gelir</div><div class="value green">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
+        <div class="card"><div class="title">Bu ay beklenen gelir</div><div class="value green">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
         <div class="card"><div class="title">Bu ay gelen</div><div class="value">${fmt0(st.income)} ₺</div><div class="sub">Kayıtlı hareketlerden</div></div>
         <div class="card"><div class="title">Bu ay bekleyen</div><div class="value amber">${fmt0(pend)} ₺</div><div class="sub">Henüz "geldi" işaretlenmemiş</div></div>` : `
-        <div class="card"><div class="title">Aylık ödeme yükü</div><div class="value orange">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
-        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz kalemler hariç</div></div>
+        <div class="card"><div class="title">Bu ay ödeme yükü</div><div class="value red">${fmt0(sumMonthly(occ))} ₺</div><div class="sub">${act.length} aktif kalem</div></div>
+        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz ve planlı kalemler hariç</div></div>
         <div class="card"><div class="title">Bu ay bekleyen ödeme</div><div class="value amber">${fmt0(pend)} ₺</div><div class="sub">Bu ay ödenen: ${fmt0(st.expense)} ₺</div></div>`;
+    let aStr = getActiveMonthString();
+    let rows = state.transactions.filter(t => t.date === aStr && t.type === (inc ? 'Gelir' : 'Gider')).sort((a, b) => b.id - a.id);
+    let total = rows.reduce((a, t) => a + t.amount, 0);
+    let ledger = `<div class="card"><div class="card-h"><div><h3>Hareketler · ${aStr}</h3><div class="sub">${inc ? 'Gelen' : 'Yapılan'} toplam: <b class="${inc ? 'green' : 'red'}">${fmt0(total)} ₺</b> (ay seçici üstte)</div></div></div>
+        ${rows.length === 0 ? '<div class="empty">Bu ay için hareket yok.</div>' : rows.map(t => `<div class="ledger-row"><div class="nm">${esc(t.name)} <span class="sub">(${esc(t.category)})</span></div>
+            <div class="row-gap" style="flex-wrap:nowrap"><b class="${inc ? 'green' : 'red'}">${inc ? '+' : '-'}${fmt0(t.amount)} ₺</b><button class="icon-btn" onclick="openTxModal({id:${t.id}})">✏️</button><button class="icon-btn danger" onclick="deleteTx(${t.id})">✕</button></div></div>`).join('')}</div>`;
     return `<div class="wrap stack">
         <div class="page-h"><div><h2>${inc ? 'Gelirler' : 'Borçlar & ödemeler'}</h2><p>${inc ? 'Maaş ve düzenli gelirlerini, geleceği günle birlikte ekle.' : 'Kart, kredi, taksit, fatura ve tüm giderlerin burada; ödeme gününü gir, geri sayım ana sayfada görünsün.'}</p></div>
             <div class="row-gap"><button class="btn" onclick="openTxModal({type:'${inc ? 'Gelir' : 'Gider'}'})">⚡ Hızlı kayıt</button><button class="btn btn-primary" onclick="openItemModal('${kind}')">＋ ${inc ? 'Gelir ekle' : 'Borç / ödeme ekle'}</button></div></div>
@@ -940,7 +1103,50 @@ function itemsTabHTML(kind) {
         ${noDay.length > 0 ? `<div class="notice">📌 <span><b>${noDay.length} kalem</b> için ayın günü girilmemiş (sarı kenarlıklar). ✏️ ile gün ekleyin.</span></div>` : ''}
         ${ordered.length === 0 && fin.length === 0 ? '<div class="card empty">Henüz kalem yok.</div>' : `<div class="grid cols-3">${ordered.map(x => itemCard(kind, x)).join('')}</div>`}
         ${fin.length > 0 ? `<div class="sec-title">Tamamlananlar (${fin.length})</div><div class="grid cols-3">${fin.map(x => itemCard(kind, x)).join('')}</div>` : ''}
-        ${ledgerHTML(kind)}
+        ${ledger}
+    </div>`;
+}
+
+// =====================================================
+// EKRAN: PLAN (Excel tablosu gibi: kalem x ay)
+// =====================================================
+function planHTML() {
+    let n = new Date(), y = n.getFullYear(), m = n.getMonth();
+    let maxK = 11;
+    state.incomes.concat(state.debts).forEach(it => {
+        if (it.sched) Object.keys(it.sched).forEach(key => { if (it.sched[key] > 0) { let ym = ymFromKey(key); let d = monthsFromNow(ym[0], ym[1]); if (d > maxK) maxK = d; } });
+    });
+    maxK = Math.min(maxK, 35);
+    let cols = [];
+    for (let k = 0; k <= maxK; k++) { let sm = shiftYM(y, m, k); cols.push({ k, y: sm[0], m: sm[1], key: keyOfYM(sm[0], sm[1]) }); }
+    let head = `<tr><th class="s1">Kalem</th><th class="s2">Gün</th>${cols.map(c => `<th class="${c.k === 0 ? 'curcol' : ''}">${months[c.m]}<small>${c.y}</small></th>`).join('')}</tr>`;
+    let incTot = cols.map(() => 0), expTot = cols.map(() => 0);
+    let rowsFor = (kind) => {
+        let list = coll(kind).filter(it => itemActive(it) || cols.some(c => occAmount(it, c.k) > 0)).sort((a, b) => (a.payDay || 99) - (b.payDay || 99) || a.name.localeCompare(b.name, 'tr'));
+        return list.map(it => `<tr><td class="s1" title="${esc(it.name)}">${esc(it.name)}</td><td class="s2">${it.payDay || '—'}</td>${cols.map((c, i) => {
+            let a = occAmount(it, c.k);
+            if (a > 0) { if (kind === 'in') incTot[i] += a; else expTot[i] += a; }
+            let isDone = c.k === 0 && doneThisMonth(it);
+            let cls = (a > 0 ? (kind === 'in' ? 'inc' : 'exp') : 'none') + (isDone ? ' done' : '') + (c.k === 0 ? ' curcol' : '');
+            return `<td class="cell ${cls}" onclick="openCellModal('${kind}',${it.id},'${c.key}')">${a > 0 ? (kind === 'in' ? '' : '-') + fmt0(a) + (isDone ? ' ✓' : '') : '·'}</td>`;
+        }).join('')}</tr>`).join('');
+    };
+    let secRow = (t) => `<tr class="sec"><td colspan="${cols.length + 2}">${t}</td></tr>`;
+    let incRows = rowsFor('in'), expRows = rowsFor('debt');
+    let cum = 0;
+    let netCells = '', cumCells = '';
+    cols.forEach((c, i) => { let net = incTot[i] - expTot[i]; cum += net; netCells += `<td class="${net >= 0 ? 'inc' : 'exp'}">${net >= 0 ? '' : '-'}${fmt0(Math.abs(net))}</td>`; cumCells += `<td class="${cum >= 0 ? 'inc' : 'exp'}">${cum >= 0 ? '' : '-'}${fmt0(Math.abs(cum))}</td>`; });
+    let body = secRow('GELİRLER') + incRows + secRow('ÖDEMELER & GİDERLER') + expRows +
+        `<tr class="tot"><td class="s1">Toplam gelir</td><td class="s2"></td>${incTot.map(v => `<td class="inc">${fmt0(v)}</td>`).join('')}</tr>
+         <tr class="tot"><td class="s1">Toplam gider</td><td class="s2"></td>${expTot.map(v => `<td class="exp">-${fmt0(v)}</td>`).join('')}</tr>
+         <tr class="tot"><td class="s1">Aylık net</td><td class="s2"></td>${netCells}</tr>
+         <tr class="tot"><td class="s1">Kümülatif net</td><td class="s2"></td>${cumCells}</tr>`;
+    let hasAny = state.incomes.length + state.debts.length > 0;
+    return `<div class="wrap stack">
+        <div class="page-h"><div><h2>Aylık plan</h2><p>Kalemlerin ay ay tutarları. Bir hücreye dokunup o ayın tutarını değiştirebilirsin; "sonraki tüm aylara uygula" ile devamını da güncelleyebilirsin.</p></div>
+            <div class="row-gap"><button class="btn" onclick="openItemModal('in')">＋ Gelir</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme</button></div></div>
+        ${hasAny ? `<div class="plan-wrap"><table class="plan"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+        <div class="hint">Yeşil ✓ = bu ay tamamlandı. "Kümülatif net" yalnızca plana göre toplamdır; gerçek kasa için ana sayfaya bak.</div>` : '<div class="card empty">Plan boş. Gelir ve ödeme kalemleri ekledikçe tablo dolar. Yedek dosyan varsa Ayarlar → "Yedekten geri yükle".</div>'}
     </div>`;
 }
 
@@ -1349,7 +1555,9 @@ function restoreBackup(input) {
             let data = JSON.parse(r.result);
             if (!data || !Array.isArray(data.transactions)) throw new Error('geçersiz');
             if (!confirm('Mevcut verilerin bu yedekle DEĞİŞTİRİLECEK. Devam edilsin mi?')) return;
-            state = data; normalizeState(); saveState(); renderView(); alert('Yedek yüklendi.');
+            let keepPin = state.pin;
+            state = data; if (!state.pin && keepPin) state.pin = keepPin;
+            normalizeState(); saveState(); checkLock(); renderView(); alert('Yedek yüklendi.');
         } catch (e) { alert('Geçersiz yedek dosyası.'); }
     };
     r.readAsText(f); input.value = '';
@@ -1374,7 +1582,22 @@ function exportFundsCSV() {
         .concat(state.fundCalcs.map(e => [e.name, e.mode === 'lot' ? 'Alış-satış' : 'Tahmin', numTR(e.cost), e.days || '', e.mode === 'est' ? rtl[e.rtype] : '', e.mode === 'est' ? numTR(e.rate) : '', e.mode === 'lot' ? numTR(e.lot) : '', e.mode === 'lot' ? numTR(e.buy) : '', e.mode === 'lot' ? numTR(e.sell) : '', numTR(e.stopaj), numTR(e.gross), numTR(e.tax), numTR(e.net), e.createdAt])));
 }
 function setSetting(key, val) { state.settings[key] = val; saveState(); renderView(); }
-function resetData() { if (confirm('Tüm veriler silinsin mi?')) { localStorage.clear(); location.reload(); } }
+function restorePrevLocal() {
+    try {
+        let prev = JSON.parse(localStorage.getItem('cep_prev_state'));
+        if (!prev || !Array.isArray(prev.transactions)) throw new Error('yok');
+        if (!confirm('Bu cihazda, buluttan veri alınmadan önceki kopya geri yüklenecek. Devam edilsin mi?')) return;
+        state = prev; normalizeState(); cloudHadData = false; saveState(); renderView(); showToast('Önceki kopya geri yüklendi.');
+    } catch (e) { alert('Geri yüklenecek kopya bulunamadı.'); }
+}
+function resetData() {
+    if (!confirm('Bulut dahil TÜM veriler silinecek. Emin misin? (Önce yedek indirmeni öneririm.)')) return;
+    if (!confirm('Bu işlem geri alınamaz. Gerçekten silinsin mi?')) return;
+    state = { transactions: [], funds: { currentBalance: 0, principal: 0, history: [] }, earnings: [], debts: [], incomes: [], fundCalcs: [], compare: [], settings: {}, pin: '', lastUpdated: 0, v2: true, v3: true };
+    normalizeState(); cloudHadData = false; saveState();
+    try { localStorage.removeItem('cep_prev_state'); } catch (e) {}
+    location.reload();
+}
 
 function settingsHTML() {
     return `<div class="wrap stack"><div class="page-h"><div><h2>Ayarlar</h2><p>Güvenlik, tercihler, yedek ve Excel çıktıları.</p></div></div>
@@ -1384,12 +1607,14 @@ function settingsHTML() {
                 <div class="field" style="margin:0"><label>Uygulama şifresi (en fazla 6 karakter)</label><div class="row-gap" style="flex-wrap:nowrap"><input id="setting-pin" type="password" maxlength="6" class="input" placeholder="Şifre koy"><button class="btn" onclick="savePinSetting()">Kaydet</button></div></div>
                 <div class="card-h" style="margin:14px 0 0"><h3>Tercihler</h3></div>
                 <label class="check" style="margin:0"><input type="checkbox" ${state.settings.autoLedger ? 'checked' : ''} onchange="setSetting('autoLedger', this.checked)"><span>“Ödendi / Geldi” deyince hareket kaydı otomatik eklensin</span></label>
+                <div class="field" style="margin:0"><label>Başlangıç kasa bakiyesi (₺) — Net kalan (devirli) bu tutarla başlar</label><input class="input" data-fmt="money" inputmode="decimal" value="${esc(toMoneyStr(state.settings.openingBalance || 0))}" onchange="setSetting('openingBalance', parseMoney(this.value) || 0)"></div>
             </div>
             <div class="card stack">
                 <div class="card-h" style="margin:0"><h3>Yedek ve Excel</h3></div>
                 <div class="row-gap"><button class="btn" onclick="downloadBackup()">💾 Yedek indir (JSON)</button><label class="btn" style="cursor:pointer"><input type="file" accept=".json,application/json" class="hidden" onchange="restoreBackup(this)">📂 Yedekten geri yükle</label></div>
                 <div class="row-gap"><button class="btn btn-sm" onclick="exportTransactionsCSV()">Hareketler</button><button class="btn btn-sm" onclick="exportItemsCSV('in')">Gelirler</button><button class="btn btn-sm" onclick="exportItemsCSV('debt')">Borçlar</button><button class="btn btn-sm" onclick="exportEarningsCSV()">Vadeli</button><button class="btn btn-sm" onclick="exportFundsCSV()">Fon hesapları</button></div>
                 <div class="hint">Excel dosyaları noktalı virgülle ayrılmış CSV'dir; Excel'de çift tıklayarak açabilirsin.</div>
+                ${localStorage.getItem('cep_prev_state') ? `<div class="row-gap"><button class="btn btn-sm" onclick="restorePrevLocal()">↩ Bu cihazdaki önceki kopyayı geri yükle</button></div>` : ''}
             </div>
         </div>
         <div class="card row-between"><div><b>Tüm verileri sıfırla</b><div class="sub">Bu cihazdaki yerel veriyi siler. Bulut verisi için önce yedek al.</div></div><button class="btn btn-danger" onclick="resetData()">Sıfırla</button></div>
@@ -1403,6 +1628,7 @@ const TABS = [
     { id: 'home', label: 'Ana Sayfa', title: 'Ana Sayfa', icon: 'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
     { id: 'income', label: 'Gelirler', title: 'Gelirler', icon: 'M12 4v12m0 0l-4-4m4 4l4-4M4 20h16' },
     { id: 'debt', label: 'Borçlar', title: 'Borçlar & Ödemeler', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z' },
+    { id: 'plan', label: 'Plan', title: 'Aylık Plan', icon: 'M3 10h18M10 3v18M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z' },
     { id: 'earn', label: 'Kazanç', title: 'Kazanç Hesaplayıcı', icon: 'M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z' },
     { id: 'fund', label: 'Portföy', title: 'Portföy', icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
     { id: 'settings', label: 'Ayarlar', title: 'Ayarlar', icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z' }
@@ -1417,20 +1643,25 @@ function changeTab(tab) {
     let v = document.getElementById('app-view'); if (v) v.scrollTop = 0;
 }
 function renderView() {
-    let n = new Date();
-    setText('today-date-display', `${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()} ${dayNames[n.getDay()]}`);
-    let tab = TABS.find(t => t.id === currentTab) || TABS[0];
-    setText('page-title', tab.title);
-    renderNav();
-    let html = '';
-    if (currentTab === 'home') html = homeHTML();
-    else if (currentTab === 'income') html = itemsTabHTML('in');
-    else if (currentTab === 'debt') html = itemsTabHTML('debt');
-    else if (currentTab === 'earn') html = earnTabHTML();
-    else if (currentTab === 'fund') html = portfolioHTML();
-    else html = settingsHTML();
-    setHTML('app-view', html);
-    if (currentTab === 'earn') { if (earnSub === 'term') { updateEarnResult(); updateCompareResults(); } else updateFundResult(); }
+    try {
+        let n = new Date();
+        setText('today-date-display', `${n.getDate()} ${months[n.getMonth()]} ${n.getFullYear()} ${dayNames[n.getDay()]}`);
+        setText('month-display', getActiveMonthString());
+        renderNav();
+        let html = '';
+        if (currentTab === 'home') html = homeHTML();
+        else if (currentTab === 'income') html = itemsTabHTML('in');
+        else if (currentTab === 'debt') html = itemsTabHTML('debt');
+        else if (currentTab === 'plan') html = planHTML();
+        else if (currentTab === 'earn') html = earnTabHTML();
+        else if (currentTab === 'fund') html = portfolioHTML();
+        else html = settingsHTML();
+        setHTML('app-view', html);
+        if (currentTab === 'earn') { if (earnSub === 'term') { updateEarnResult(); updateCompareResults(); } else updateFundResult(); }
+    } catch (e) {
+        console.error(e);
+        setHTML('app-view', `<div class="wrap"><div class="card"><b>Ekran çizilirken bir hata oluştu</b><div class="sub" style="margin:6px 0 12px">${esc(e && e.message)}</div><button class="btn" onclick="location.reload()">Sayfayı yenile</button></div></div>`);
+    }
 }
 
 // =====================================================
