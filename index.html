@@ -178,10 +178,17 @@ b{font-weight:700}
 .mini .l{font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .mini .v{font-size:15px;font-weight:800;margin-top:4px}
 .mini.span2{grid-column:span 2}
-.cmp-row{display:grid;grid-template-columns:5fr 3fr 3fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.cmp-row{display:grid;grid-template-columns:4fr 2fr 3fr 3fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
 .cmp-row .input{padding:9px 10px;font-size:13.5px}
 .cmp-res{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--panel2);margin-top:8px}
 .cmp-res.best{outline:1px solid color-mix(in srgb,var(--teal) 55%,transparent)}
+
+/* Hızlı butonlar (ilk tasarım) */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.quick button{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:11px;font-weight:700;transition:.15s}
+.quick button:hover{filter:brightness(1.15)}
+.quick i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:18px;font-weight:800}
+@media(min-width:1024px){.quick button{font-size:13px;padding:18px 8px}.quick i{width:42px;height:42px}}
 
 /* Plan tablosu */
 .plan-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);max-height:calc(100dvh - 260px)}
@@ -191,7 +198,7 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
 .plan thead th small{display:block;font-size:10px;opacity:.8}
 .plan .s1,.plan .s2{position:sticky;background:var(--panel);z-index:2;text-align:left}
 .plan thead .s1,.plan thead .s2{z-index:4;background:var(--panel2)}
-.plan .s1{left:0;min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.plan .s1{cursor:pointer;left:0;min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis;font-weight:700}
 .plan .s2{left:130px;min-width:48px;text-align:center;color:var(--muted);border-right:2px solid var(--line)}
 .plan td.cell{cursor:pointer}
 .plan td.cell:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
@@ -312,6 +319,15 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
   <div class="field"><label>Tarih</label><input type="date" id="f-date" class="input"></div>
   <div class="field"><label>Güncel portföy bakiyesi (₺)</label><input id="f-balance" class="input" data-fmt="money" inputmode="decimal"></div>
   <button class="btn btn-violet w-full" onclick="saveFundBalance()">Kaydet</button>
+</div></div>
+
+<div id="fundsetup-modal" class="modal"><div class="sheet">
+  <div class="sheet-head"><h3>Portföyü kur / güncelle</h3><button class="icon-btn" onclick="closeModalEl('fundsetup-modal')">✕</button></div>
+  <div class="hint" style="margin:-6px 0 12px">Bugüne kadar fona yatırdığın toplam tutarı ve fonun şimdiki bakiyesini gir. Kâr = bakiye − anapara olarak hesaplanır.</div>
+  <div class="field"><label>Toplam anapara — bugüne kadar fona yatırdığın (₺)</label><input id="fs-principal" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
+  <div class="field"><label>Fonun güncel bakiyesi (₺)</label><input id="fs-balance" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
+  <div class="field"><label>Tarih</label><input type="date" id="fs-date" class="input"></div>
+  <button class="btn btn-violet w-full" onclick="saveFundSetup()">Kaydet</button>
 </div></div>
 
 <div id="log-modal" class="modal"><div class="sheet wide">
@@ -548,7 +564,8 @@ function normalizeState() {
     if (state.settings.openingBalance === undefined) state.settings.openingBalance = 0;
     if (state.settings.autoLedger === undefined) state.settings.autoLedger = (state.settings.autoDebtExpense !== undefined ? state.settings.autoDebtExpense : true);
     if (!state.compare) state.compare = [];
-    while (state.compare.length < 2) state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), rate: '', stopaj: '17,5' });
+    while (state.compare.length < 2) state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), days: '', rate: '', stopaj: '17,5' });
+    state.compare.forEach(r => { if (r.days === undefined) r.days = ''; });
     if (!state.funds) state.funds = { currentBalance: 769905, principal: 761167, history: [] };
     if (state.funds.principal === undefined) state.funds.principal = 761167;
     if (!state.funds.history) state.funds.history = [];
@@ -974,36 +991,31 @@ function monthListHTML(kind) {
 }
 
 function homeHTML() {
-    let now = new Date(), curStr = currentMonthStr(), aStr = getActiveMonthString(), isCur = aStr === curStr;
-    let k = monthsFromNow(activeYear, activeMonthIndex);
-    let inOcc = state.incomes.filter(hasOcc), outOcc = state.debts.filter(hasOcc);
-    let inPend = sumMonthly(inOcc.filter(isPending)), outPend = sumMonthly(outOcc.filter(isPending));
-    let fin = calculateMonthFinancials(aStr);
-    let pf = portfolioInfo();
-    let planIn = k > 0 ? state.incomes.reduce((a, it) => a + occAmount(it, k), 0) : 0;
-    let planOut = k > 0 ? state.debts.reduce((a, it) => a + occAmount(it, k), 0) : 0;
+    let aStr = getActiveMonthString();
+    let fin = calculateMonthFinancials(aStr), pf = portfolioInfo();
 
     let hero1 = `<div class="hero">
         <div class="title">NET KALAN (DEVİRLİ) · ${aStr.toUpperCase()}</div>
         <div class="big ${fin.kasa < 0 ? 'red' : ''}">${fmt0(fin.kasa)} ₺</div>
-        <div class="line"><span>Devreden bakiye</span><b>${fmt0(fin.devreden)} ₺</b></div>
-        <div class="line" style="cursor:pointer" onclick="changeTab('income')"><span>Bu ay gelir</span><b class="green">+${fmt0(fin.gelir)} ₺</b></div>
-        <div class="line" style="cursor:pointer" onclick="changeTab('debt')"><span>Bu ay gider</span><b class="red">-${fmt0(fin.gider)} ₺</b></div>
-        ${isCur ? `<div class="line"><span>Bekleyen gelir</span><b class="green">+${fmt0(inPend)} ₺</b></div>
-        <div class="line"><span>Bekleyen ödeme</span><b class="red">-${fmt0(outPend)} ₺</b></div>
-        <div class="line"><span>Ay sonu tahmini</span><b>${fmt0(fin.kasa + inPend - outPend)} ₺</b></div>` : ''}
-        ${k > 0 ? `<div class="line"><span>Planlanan gelir</span><b class="green">+${fmt0(planIn)} ₺</b></div>
-        <div class="line"><span>Planlanan gider</span><b class="red">-${fmt0(planOut)} ₺</b></div>
-        <div class="line"><span>Planlanan net</span><b>${fmt0(planIn - planOut)} ₺</b></div>` : ''}
+        <div class="line"><span>Devreden Bakiye</span><b>${fmt0(fin.devreden)} ₺</b></div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('income')"><span>Bu Ay Gelir</span><b class="green">+${fmt0(fin.gelir)} ₺</b></div>
+        <div class="line" style="cursor:pointer" onclick="changeTab('debt')"><span>Bu Ay Gider</span><b class="red">-${fmt0(fin.gider)} ₺</b></div>
     </div>`;
-    let hero2 = `<div class="hero v" style="cursor:pointer" onclick="changeTab('fund')">
-        <div class="title violet">GÜNCEL TOPLAM PORTFÖY</div>
-        <div class="big">${fmt0(pf.fonTotal)} ₺</div>
-        <div class="line"><span>Toplam kâr</span><b class="${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺</b></div>
-        <div class="line"><span>Anapara</span><b>${fmt0(pf.principal)} ₺</b></div>
-        <div class="line"><span>Son güncellemedeki kâr</span><b class="${pf.gunlukKar >= 0 ? 'green' : 'red'}">${pf.gunlukKar >= 0 ? '+' : ''}${fmt0(pf.gunlukKar)} ₺</b></div>
+    let hero2 = `<div class="hero v" style="cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:18px" onclick="changeTab('fund')">
+        <div class="row-between" style="align-items:flex-start;flex-wrap:nowrap">
+            <div><div class="title violet">GÜNCEL TOPLAM PORTFÖY</div><div class="big" style="margin-bottom:0">${fmt0(pf.fonTotal)} ₺</div></div>
+            <button class="icon-btn" style="width:40px;height:40px" onclick="event.stopPropagation();openPrincipalModal()" title="Anaparayı düzenle">✏️</button>
+        </div>
+        <div class="row-between" style="font-size:13px"><b class="${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺ Toplam Kâr</b><span class="muted small">(Anapara: ${fmt0(pf.principal)} ₺)</span></div>
+    </div>`;
+    let quick = `<div class="quick">
+        <button onclick="openTxModal({type:'Gelir'})"><i style="background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)">+</i><span>Gelir</span></button>
+        <button onclick="openTxModal({type:'Gider'})"><i style="background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)">−</i><span>Gider</span></button>
+        <button onclick="changeTab('fund')"><i style="background:color-mix(in srgb,var(--violet) 14%,transparent);color:var(--violet)">📈</i><span>Portföy</span></button>
+        <button onclick="changeTab('earn')"><i style="background:color-mix(in srgb,var(--teal) 14%,transparent);color:var(--teal)">🧮</i><span>Kazanç</span></button>
     </div>`;
 
+    // Ek bilgi: geri sayım (ilk tasarımın altında)
     let list = (kind, tone) => coll(kind).filter(x => itemActive(x) && x.payDay > 0).map(x => { let o = nextOccInfo(x); return { it: x, next: o.date, amt: o.amount, left: daysUntil(o.date) }; })
         .sort((a, b) => a.left - b.left).map(o => {
             let it = o.it, dn = doneThisMonth(it);
@@ -1017,32 +1029,24 @@ function homeHTML() {
         let main = left < 0 ? `<b>${esc(e.name)}</b> vadesi <b>${-left} gün önce</b> doldu` : (left === 0 ? `<b>${esc(e.name)}</b> vadesi bugün doluyor` : `<b>${esc(e.name)}</b> vadesi için <b>${left} gün</b> kaldı`);
         return cdRow('vade', left, main, `${fmtDateY(parseISO(earningEnd(e)))} · net +${fmt2(e.net)} ₺`, `<button class="btn btn-sm" onclick="toggleEarningDone(${e.id})">Tamamlandı</button>`);
     }).join('');
-
     let noDay = state.incomes.filter(x => itemActive(x) && !x.payDay).length + state.debts.filter(x => itemActive(x) && !x.payDay).length;
     let notice = noDay > 0 ? `<div class="notice"><span>📌 <b>${noDay} kalem</b> için ayın günü girilmemiş. Günleri girince geri sayım görünür.</span>
         <span class="row-gap"><button class="btn btn-sm" onclick="changeTab('income')">Gelirler</button><button class="btn btn-sm" onclick="changeTab('debt')">Borçlar</button></span></div>` : '';
-    let empty = (state.incomes.length + state.debts.length === 0 && state.transactions.length === 0) ? `<div class="card empty">Henüz kayıt yok. Gelir ve ödemelerini ekle; günleri girince geri sayım burada görünür. Eski planın varsa Ayarlar'dan yedeği geri yükleyebilirsin.
-        <div class="row-gap" style="justify-content:center;margin-top:14px"><button class="btn btn-primary" onclick="openItemModal('in')">＋ Gelir ekle</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme ekle</button></div></div>` : '';
-
-    let colCard = (title, sub, rows, emptyMsg, btn) => `<div class="card"><div class="card-h"><div><h3>${title}</h3><div class="sub">${sub}</div></div>${btn}</div>
+    let colCard = (title, sub, rows, emptyMsg) => `<div class="card"><div class="card-h"><div><h3>${title}</h3><div class="sub">${sub}</div></div></div>
         <div class="cd-list">${rows || `<div class="empty">${emptyMsg}</div>`}</div></div>`;
+    let hasCd = inRows || outRows || vadeRows;
 
     return `<div class="wrap stack">
         <div class="grid cols-2">${hero1}${hero2}</div>
-        <div class="row-gap">
-            <button class="btn btn-primary" onclick="openTxModal({type:'Gelir'})">＋ Gelir</button>
-            <button class="btn btn-primary" onclick="openTxModal({type:'Gider'})">－ Gider</button>
-            <button class="btn" onclick="changeTab('plan')">📅 Plan</button>
-            <button class="btn" onclick="changeTab('earn')">🧮 Kazanç</button>
-        </div>
-        ${notice}${empty}
-        <div class="grid cols-3">
-            ${colCard('Gelirler', 'Ne zaman gelecek', inRows, 'Gün girilmiş gelir yok.', `<button class="btn btn-sm" onclick="changeTab('income')">Tümü</button>`)}
-            ${colCard('Ödemeler & borçlar', 'Ne zaman ödenecek', outRows, 'Gün girilmiş ödeme yok.', `<button class="btn btn-sm" onclick="changeTab('debt')">Tümü</button>`)}
-            ${colCard('Vadeli hesaplar', 'Vade tarihine kalan', vadeRows, 'Aktif vadeli hesap yok.', `<button class="btn btn-sm" onclick="changeTab('earn')">Hesapla</button>`)}
-        </div>
-        <div class="sec-title">Aylık liste · ${aStr}</div>
+        ${quick}
+        <div class="sec-title" style="margin-top:6px">Aylık liste · ${aStr}</div>
         <div class="grid cols-2" style="align-items:start">${monthListHTML('in')}${monthListHTML('debt')}</div>
+        ${notice}
+        ${hasCd ? `<div class="sec-title">Geri sayım</div><div class="grid cols-3">
+            ${colCard('Gelirler', 'Ne zaman gelecek', inRows, 'Gün girilmiş gelir yok.')}
+            ${colCard('Ödemeler & borçlar', 'Ne zaman ödenecek', outRows, 'Gün girilmiş ödeme yok.')}
+            ${colCard('Vadeli hesaplar', 'Vade tarihine kalan', vadeRows, 'Aktif vadeli hesap yok.')}
+        </div>` : ''}
     </div>`;
 }
 
@@ -1110,20 +1114,27 @@ function itemsTabHTML(kind) {
 // =====================================================
 // EKRAN: PLAN (Excel tablosu gibi: kalem x ay)
 // =====================================================
+let planShowDone = false;
+function togglePlanDone() { planShowDone = !planShowDone; renderView(); }
 function planHTML() {
     let n = new Date(), y = n.getFullYear(), m = n.getMonth();
+    let all = state.incomes.concat(state.debts);
+    // Bu ayın tüm kalemleri tamamlandıysa ay "bitmiş" sayılır ve gizlenir (geçmiş aylar zaten gösterilmez)
+    let thisMonthItems = all.filter(it => occAmount(it, 0) > 0);
+    let curFinished = thisMonthItems.length > 0 && thisMonthItems.every(it => doneThisMonth(it));
+    let startK = (curFinished && !planShowDone) ? 1 : 0;
     let maxK = 11;
-    state.incomes.concat(state.debts).forEach(it => {
+    all.forEach(it => {
         if (it.sched) Object.keys(it.sched).forEach(key => { if (it.sched[key] > 0) { let ym = ymFromKey(key); let d = monthsFromNow(ym[0], ym[1]); if (d > maxK) maxK = d; } });
     });
     maxK = Math.min(maxK, 35);
     let cols = [];
-    for (let k = 0; k <= maxK; k++) { let sm = shiftYM(y, m, k); cols.push({ k, y: sm[0], m: sm[1], key: keyOfYM(sm[0], sm[1]) }); }
+    for (let k = startK; k <= maxK; k++) { let sm = shiftYM(y, m, k); cols.push({ k, y: sm[0], m: sm[1], key: keyOfYM(sm[0], sm[1]) }); }
     let head = `<tr><th class="s1">Kalem</th><th class="s2">Gün</th>${cols.map(c => `<th class="${c.k === 0 ? 'curcol' : ''}">${months[c.m]}<small>${c.y}</small></th>`).join('')}</tr>`;
     let incTot = cols.map(() => 0), expTot = cols.map(() => 0);
     let rowsFor = (kind) => {
         let list = coll(kind).filter(it => itemActive(it) || cols.some(c => occAmount(it, c.k) > 0)).sort((a, b) => (a.payDay || 99) - (b.payDay || 99) || a.name.localeCompare(b.name, 'tr'));
-        return list.map(it => `<tr><td class="s1" title="${esc(it.name)}">${esc(it.name)}</td><td class="s2">${it.payDay || '—'}</td>${cols.map((c, i) => {
+        return list.map(it => `<tr><td class="s1" title="Adı ve günü düzenle" onclick="openItemModal('${kind}',${it.id})">${esc(it.name)}</td><td class="s2" style="cursor:pointer" onclick="openItemModal('${kind}',${it.id})">${it.payDay || '—'}</td>${cols.map((c, i) => {
             let a = occAmount(it, c.k);
             if (a > 0) { if (kind === 'in') incTot[i] += a; else expTot[i] += a; }
             let isDone = c.k === 0 && doneThisMonth(it);
@@ -1133,20 +1144,20 @@ function planHTML() {
     };
     let secRow = (t) => `<tr class="sec"><td colspan="${cols.length + 2}">${t}</td></tr>`;
     let incRows = rowsFor('in'), expRows = rowsFor('debt');
-    let cum = 0;
-    let netCells = '', cumCells = '';
-    cols.forEach((c, i) => { let net = incTot[i] - expTot[i]; cum += net; netCells += `<td class="${net >= 0 ? 'inc' : 'exp'}">${net >= 0 ? '' : '-'}${fmt0(Math.abs(net))}</td>`; cumCells += `<td class="${cum >= 0 ? 'inc' : 'exp'}">${cum >= 0 ? '' : '-'}${fmt0(Math.abs(cum))}</td>`; });
+    let netCells = '';
+    cols.forEach((c, i) => { let net = incTot[i] - expTot[i]; netCells += `<td class="${net >= 0 ? 'inc' : 'exp'}">${net >= 0 ? '' : '-'}${fmt0(Math.abs(net))}</td>`; });
     let body = secRow('GELİRLER') + incRows + secRow('ÖDEMELER & GİDERLER') + expRows +
         `<tr class="tot"><td class="s1">Toplam gelir</td><td class="s2"></td>${incTot.map(v => `<td class="inc">${fmt0(v)}</td>`).join('')}</tr>
          <tr class="tot"><td class="s1">Toplam gider</td><td class="s2"></td>${expTot.map(v => `<td class="exp">-${fmt0(v)}</td>`).join('')}</tr>
-         <tr class="tot"><td class="s1">Aylık net</td><td class="s2"></td>${netCells}</tr>
-         <tr class="tot"><td class="s1">Kümülatif net</td><td class="s2"></td>${cumCells}</tr>`;
-    let hasAny = state.incomes.length + state.debts.length > 0;
+         <tr class="tot"><td class="s1">Aylık net</td><td class="s2"></td>${netCells}</tr>`;
+    let hasAny = all.length > 0;
+    let finishedNote = curFinished ? `<div class="row-between"><div class="hint" style="margin:0">${curFinished && !planShowDone ? mStrOf(y, m) + ' tamamlandığı için gizlendi.' : mStrOf(y, m) + ' tamamlandı (gösteriliyor).'}</div><button class="btn btn-sm" onclick="togglePlanDone()">${planShowDone ? 'Biten ayı gizle' : 'Biten ayı göster'}</button></div>` : '';
     return `<div class="wrap stack">
-        <div class="page-h"><div><h2>Aylık plan</h2><p>Kalemlerin ay ay tutarları. Bir hücreye dokunup o ayın tutarını değiştirebilirsin; "sonraki tüm aylara uygula" ile devamını da güncelleyebilirsin.</p></div>
+        <div class="page-h"><div><h2>Aylık plan</h2><p>Kalemlerin ay ay tutarları. Hücreye dokunup o ayın tutarını, kalem adına dokunup adı ve günü değiştirebilirsin.</p></div>
             <div class="row-gap"><button class="btn" onclick="openItemModal('in')">＋ Gelir</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme</button></div></div>
+        ${finishedNote}
         ${hasAny ? `<div class="plan-wrap"><table class="plan"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-        <div class="hint">Yeşil ✓ = bu ay tamamlandı. "Kümülatif net" yalnızca plana göre toplamdır; gerçek kasa için ana sayfaya bak.</div>` : '<div class="card empty">Plan boş. Gelir ve ödeme kalemleri ekledikçe tablo dolar. Yedek dosyan varsa Ayarlar → "Yedekten geri yükle".</div>'}
+        <div class="hint">Yeşil ✓ = bu ay tamamlandı. Geçmiş aylar otomatik gizlenir; bir ayın tüm kalemleri tamamlanınca o ay da gizlenir.</div>` : '<div class="card empty">Plan boş. Gelir ve ödeme kalemleri ekledikçe tablo dolar. Yedek dosyan varsa Ayarlar → "Yedekten geri yükle".</div>'}
     </div>`;
 }
 
@@ -1259,39 +1270,42 @@ function setEarnSub(v) { earnSub = v; renderView(); }
 let cmpTimer = null;
 function buildCompareHTML() {
     return `<div class="card stack">
-        <div class="card-h" style="margin:0"><div><h3>⚖️ Teklif karşılaştırma</h3><div class="sub">Yukarıdaki anapara ve gün sayısıyla ürünlerin net getirisini karşılaştır.</div></div>
+        <div class="card-h" style="margin:0"><div><h3>⚖️ Teklif karşılaştırma</h3><div class="sub">Anapara yukarıdan alınır. Her teklifin vadesini (gün) ayrı yazabilirsin; boş bırakırsan yukarıdaki gün kullanılır.</div></div>
         ${state.compare.length < 4 ? `<button class="btn btn-sm" onclick="addCompareRow()">＋ Seçenek</button>` : ''}</div>
-        <div class="cmp-row small muted"><span>Ürün</span><span>Faiz %</span><span>Stopaj %</span><span></span></div>
+        <div class="cmp-row small muted"><span>Ürün</span><span>Gün</span><span>Faiz %</span><span>Stopaj %</span><span></span></div>
         <div>${state.compare.map((r, i) => `<div class="cmp-row">
             <input id="cmp-name-${i}" class="input" value="${esc(r.name)}" oninput="onCompareInput()">
-            <input id="cmp-rate-${i}" class="input" data-fmt="dec" inputmode="decimal" value="${esc(r.rate)}" oninput="onCompareInput()" placeholder="37,75">
+            <input id="cmp-days-${i}" type="number" min="1" class="input" value="${esc(r.days)}" oninput="onCompareInput()" placeholder="${esc(earnForm.days || '32')}">
+            <input id="cmp-rate-${i}" class="input" data-fmt="dec" inputmode="decimal" value="${esc(r.rate)}" oninput="onCompareInput()" placeholder="39">
             <input id="cmp-stopaj-${i}" class="input" data-fmt="dec" inputmode="decimal" value="${esc(r.stopaj)}" oninput="onCompareInput()" placeholder="17,5">
             ${state.compare.length > 2 ? `<button class="icon-btn danger" onclick="removeCompareRow(${i})">✕</button>` : '<span></span>'}</div>`).join('')}</div>
         <div id="cmp-results"></div></div>`;
 }
 function onCompareInput() {
-    state.compare = state.compare.map((r, i) => ({ name: getVal('cmp-name-' + i), rate: getVal('cmp-rate-' + i), stopaj: getVal('cmp-stopaj-' + i) }));
+    state.compare = state.compare.map((r, i) => ({ name: getVal('cmp-name-' + i), days: getVal('cmp-days-' + i), rate: getVal('cmp-rate-' + i), stopaj: getVal('cmp-stopaj-' + i) }));
     updateCompareResults();
     clearTimeout(cmpTimer); cmpTimer = setTimeout(saveState, 800);
 }
-function addCompareRow() { if (state.compare.length >= 4) return; state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), rate: '', stopaj: '17,5' }); saveState(); renderView(); }
+function addCompareRow() { if (state.compare.length >= 4) return; state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), days: '', rate: '', stopaj: '17,5' }); saveState(); renderView(); }
 function removeCompareRow(i) { if (state.compare.length <= 2) return; state.compare.splice(i, 1); saveState(); renderView(); }
 function updateCompareResults() {
     let box = document.getElementById('cmp-results');
     if (!box) return;
-    let p = parseMoney(earnForm.principal), d = parseInt(earnForm.days, 10);
-    if (isNaN(p) || isNaN(d) || p <= 0 || d <= 0) { box.innerHTML = '<div class="hint">Karşılaştırma için yukarıya anapara ve gün sayısını gir.</div>'; return; }
+    let p = parseMoney(earnForm.principal), dMain = parseInt(earnForm.days, 10);
+    if (isNaN(p) || p <= 0) { box.innerHTML = '<div class="hint">Karşılaştırma için yukarıya anaparayı gir.</div>'; return; }
     let list = state.compare.map(r => {
         let rate = parseDec(r.rate), sp = parseDec(r.stopaj); if (isNaN(sp)) sp = 0;
-        if (isNaN(rate) || rate < 0) return null;
-        return { name: r.name || 'Seçenek', rate, sp, c: calcEarning(p, d, rate, sp) };
+        let d = parseInt(r.days, 10); if (!(d > 0)) d = dMain;
+        if (isNaN(rate) || rate < 0 || !(d > 0)) return null;
+        return { name: r.name || 'Seçenek', rate, sp, d, c: calcEarning(p, d, rate, sp) };
     }).filter(Boolean);
-    if (list.length === 0) { box.innerHTML = '<div class="hint">En az bir ürünün faiz oranını gir.</div>'; return; }
+    if (list.length === 0) { box.innerHTML = '<div class="hint">En az bir ürünün faiz oranını ve gün sayısını gir.</div>'; return; }
     list.sort((a, b) => b.c.net - a.c.net);
     let best = list[0].c.net;
     box.innerHTML = list.map((x, i) => `<div class="cmp-res ${i === 0 && list.length > 1 ? 'best' : ''}">
         <div style="min-width:0"><div class="bold">${esc(x.name)} ${i === 0 && list.length > 1 ? badge('En yüksek', 'b-teal') : ''}</div>
-        <div class="sub">%${toDecStr(x.rate)} faiz · stopaj %${toDecStr(x.sp)} · net yıllık %${(x.c.net / p * 365 / d * 100).toFixed(2).replace('.', ',')}</div></div>
+        <div class="sub">${x.d} gün · %${toDecStr(x.rate)} faiz · brüt ${fmt2(x.c.gross)} ₺ · stopaj %${toDecStr(x.sp)} (−${fmt2(x.c.tax)} ₺)</div>
+        <div class="sub">Net yıllık %${(x.c.net / p * 365 / x.d * 100).toFixed(2).replace('.', ',')}</div></div>
         <div class="right"><div class="bold teal">+${fmt2(x.c.net)} ₺</div>${i > 0 ? `<div class="sub red">${fmt2(best - x.c.net)} ₺ daha az</div>` : ''}</div></div>`).join('');
 }
 
@@ -1499,6 +1513,16 @@ function earnTabHTML() {
 let editingHistoryId = null;
 function openPrincipalModal() { setVal('p-amount', toMoneyStr(state.funds.principal !== undefined ? state.funds.principal : 761167)); openModalEl('principal-modal'); }
 function savePrincipal() { let a = parseMoney(getVal('p-amount')); if (!isNaN(a)) { state.funds.principal = a; saveState(); closeModalEl('principal-modal'); renderView(); } }
+function openFundSetup() { setVal('fs-principal', ''); setVal('fs-balance', ''); setVal('fs-date', todayISO()); openModalEl('fundsetup-modal'); }
+function saveFundSetup() {
+    let p = parseMoney(getVal('fs-principal')), b = parseMoney(getVal('fs-balance')), d = getVal('fs-date') || todayISO();
+    if (isNaN(p) || isNaN(b) || p < 0 || b < 0) { alert('Anapara ve güncel bakiyeyi girin.'); return; }
+    // Kayıtlı fona yatırım/çekim hareketleri zaten anaparaya eklendiği için başlangıç değerinden düşülür
+    let moved = state.transactions.filter(t => t.category === 'Fon Yatırımı').reduce((a, t) => a + t.amount, 0) - state.transactions.filter(t => t.category === 'Fondan Çek').reduce((a, t) => a + t.amount, 0);
+    state.funds.principal = p - moved;
+    state.funds.history.push({ id: Date.now(), date: d, balance: b });
+    closeModalEl('fundsetup-modal'); saveState(); renderView();
+}
 function openFundModal() { editingHistoryId = null; setText('fund-modal-title', 'Portföy bakiyesi ekle'); setVal('f-date', todayISO()); setVal('f-balance', ''); openModalEl('fund-modal'); }
 function editHistory(id) {
     let h = state.funds.history.find(x => x.id === id); if (!h) return;
@@ -1522,13 +1546,14 @@ function portfolioHTML() {
     let recent = (state.funds.history || []).slice().reverse().slice(0, 6);
     return `<div class="wrap stack">
         <div class="page-h"><div><h2>Portföy</h2><p>Fon portföyünün güncel bakiyesi ve kâr takibi.</p></div>
-            <div class="row-gap"><button class="btn" onclick="openTxModal({type:'Gider',category:'Fon Yatırımı',name:'Fona yatırım'})">Fona yatır</button><button class="btn" onclick="openTxModal({type:'Gelir',category:'Fondan Çek',name:'Fondan çekim'})">Fondan çek</button>
+            <div class="row-gap"><button class="btn" onclick="openFundSetup()">⚙️ Kur / başlangıç</button><button class="btn" onclick="openTxModal({type:'Gider',category:'Fon Yatırımı',name:'Fona yatırım'})">Fona yatır</button><button class="btn" onclick="openTxModal({type:'Gelir',category:'Fondan Çek',name:'Fondan çekim'})">Fondan çek</button>
             <button class="btn btn-violet" onclick="openFundModal()">📝 Bakiyeyi güncelle</button></div></div>
         <div class="grid stats">
             <div class="card"><div class="row-between"><div class="title">Güncel bakiye</div><button class="icon-btn" onclick="openPrincipalModal()" title="Anaparayı düzenle">✏️</button></div><div class="value violet">${fmt0(pf.fonTotal)} ₺</div></div>
             <div class="card"><div class="title">Son güncellemedeki kâr</div><div class="value ${pf.gunlukKar >= 0 ? 'green' : 'red'}">${pf.gunlukKar >= 0 ? '+' : ''}${fmt0(pf.gunlukKar)} ₺</div></div>
             <div class="card"><div class="title">Toplam kâr</div><div class="value ${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺</div><div class="sub">Anapara: ${fmt0(pf.principal)} ₺</div></div>
         </div>
+        ${(state.funds.history || []).length === 0 ? `<div class="notice"><span>📌 Portföy bakiyesi girilmemiş. <b>Kur / başlangıç</b> ile anaparanı ve güncel bakiyeni gir; sonra "Bakiyeyi güncelle" ile takip et, yatırım ve çekimleri "Fona yatır / Fondan çek" ile kaydet.</span><button class="btn btn-sm btn-violet" onclick="openFundSetup()">Kur</button></div>` : ''}
         <div class="card"><div class="card-h"><h3>Bakiye geçmişi</h3><button class="btn btn-sm" onclick="openLogModal()">Hepsini gör</button></div>
             ${recent.length === 0 ? '<div class="empty">Henüz bakiye girilmemiş.</div>' : recent.map(h => `<div class="ledger-row"><div><b>${esc(h.date)}</b><div class="sub">Bakiye ${fmt0(h.balance)} ₺</div></div>
             <div class="row-gap"><button class="btn btn-sm" onclick="editHistory(${h.id})">Düzenle</button><button class="icon-btn danger" onclick="deleteHistory(${h.id})">✕</button></div></div>`).join('')}</div>
