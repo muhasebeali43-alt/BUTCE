@@ -327,13 +327,19 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
     <div class="field"><label>Kişi</label><input id="em-who" class="input" list="em-who-list" placeholder="Örn: Babam"><datalist id="em-who-list"></datalist></div>
     <div class="field"><label>Tür</label><select id="em-kind" class="input"><option value="in">Aldım</option><option value="out">Ödedim / iade ettim</option></select></div>
   </div>
-  <div class="field"><label>Tarih</label><input type="date" id="em-date" class="input"></div>
   <div class="two">
-    <div class="field"><label>Altın (gram)</label><input id="em-gram" class="input" data-fmt="dec" inputmode="decimal" placeholder="Örn: 3,5" oninput="onEmanetInput('gram')"></div>
-    <div class="field"><label>Fiyat (₺ / gr)</label><input id="em-price" class="input" data-fmt="dec" inputmode="decimal" placeholder="İsteğe bağlı" oninput="onEmanetInput('price')"></div>
+    <div class="field"><label>Tarih</label><input type="date" id="em-date" class="input"></div>
+    <div class="field"><label>Ne olarak</label><select id="em-unit" class="input" onchange="onEmanetUnitChange()"></select></div>
   </div>
-  <div class="field"><label>Aldığım / ödediğim tutar (₺)</label><input id="em-tl" class="input" data-fmt="money" inputmode="decimal" placeholder="0" oninput="onEmanetInput('tl')"><div class="hint">Gram ile fiyatı yazarsan tutar, gram ile tutarı yazarsan fiyat otomatik hesaplanır.</div></div>
-  <div class="field"><label>Not (isteğe bağlı)</label><input id="em-note" class="input" placeholder="Örn: Aralık ayı"></div>
+  <div class="field"><label id="em-qty-label">Miktar</label><input id="em-qty" class="input" data-fmt="dec" inputmode="decimal" placeholder="Örn: 6" oninput="onEmanetInput('qty')"></div>
+  <div id="em-value-wrap">
+    <div class="two">
+      <div class="field"><label id="em-price-label">Birim fiyatı (₺)</label><input id="em-price" class="input" data-fmt="money" inputmode="decimal" placeholder="Örn: 43.500" oninput="onEmanetInput('price')"></div>
+      <div class="field"><label>Toplam değer (₺)</label><input id="em-tl" class="input" data-fmt="money" inputmode="decimal" placeholder="Otomatik" oninput="onEmanetInput('tl')"></div>
+    </div>
+    <div class="hint" style="margin:-6px 0 12px">Adet ile fiyatı yazarsan toplam, adet ile toplamı yazarsan fiyat otomatik hesaplanır.</div>
+  </div>
+  <div class="field"><label>Not (isteğe bağlı)</label><input id="em-note" class="input" placeholder="Örn: İlk alım"></div>
   <button class="btn btn-violet w-full" onclick="saveEmanet()">Kaydet</button>
 </div></div>
 
@@ -581,7 +587,15 @@ function normalizeState() {
     if (state.settings.autoLedger === undefined) state.settings.autoLedger = (state.settings.autoDebtExpense !== undefined ? state.settings.autoDebtExpense : true);
     if (!state.emanet) state.emanet = { entries: [], goldPrice: '' };
     if (!state.emanet.entries) state.emanet.entries = [];
-    if (state.emanet.goldPrice === undefined) state.emanet.goldPrice = '';
+    if (!state.emanet.prices) state.emanet.prices = { gram: '', tam: '', yarim: '', ceyrek: '' };
+    if (state.emanet.goldPrice) { if (!state.emanet.prices.gram) state.emanet.prices.gram = state.emanet.goldPrice; }
+    state.emanet.goldPrice = '';
+    state.emanet.entries.forEach(e => {
+        if (e.unit === undefined) {
+            if (e.gram > 0) { e.unit = 'gram'; e.qty = e.gram; e.price = e.tl > 0 ? Math.round(e.tl / e.gram * 100) / 100 : 0; }
+            else { e.unit = 'tl'; e.qty = e.tl || 0; e.price = 0; }
+        }
+    });
     if (!state.compare) state.compare = [];
     while (state.compare.length < 2) state.compare.push({ name: 'Seçenek ' + (state.compare.length + 1), days: '', rate: '', stopaj: '17,5' });
     state.compare.forEach(r => { if (r.days === undefined) r.days = ''; });
@@ -1575,7 +1589,17 @@ function setFundSub(v) { fundSub = v; renderView(); }
 function fundTabsHTML() {
     return `<div class="seg"><button class="${fundSub === 'portfolio' ? 'on v' : ''}" onclick="setFundSub('portfolio')">📈 Portföy</button><button class="${fundSub === 'emanet' ? 'on v' : ''}" onclick="setFundSub('emanet')">🤝 Emanet</button></div>`;
 }
+const EM_UNITS = {
+    tam: { label: 'Tam altın', short: 'tam', qty: 'Kaç adet', price: 'Tam altın tanesi (₺)' },
+    yarim: { label: 'Yarım altın', short: 'yarım', qty: 'Kaç adet', price: 'Yarım altın tanesi (₺)' },
+    ceyrek: { label: 'Çeyrek altın', short: 'çeyrek', qty: 'Kaç adet', price: 'Çeyrek altın tanesi (₺)' },
+    gram: { label: 'Gram altın', short: 'gr', qty: 'Kaç gram', price: 'Gram altın fiyatı (₺)' },
+    tl: { label: 'Para (TL)', short: '₺', qty: 'Tutar (₺)', price: '' }
+};
+const EM_ORDER = ['tam', 'yarim', 'ceyrek', 'gram', 'tl'];
 function fmtGram(g) { return Number(g).toLocaleString('tr-TR', { maximumFractionDigits: 3 }); }
+function fmtQty(u, q) { return u === 'tl' ? fmt0(q) + ' ₺' : fmtGram(q) + ' ' + EM_UNITS[u].short; }
+
 let emCtx = null;
 function openEmanetModal(opts) {
     opts = opts || {};
@@ -1583,75 +1607,108 @@ function openEmanetModal(opts) {
     emCtx = { id: e ? e.id : null };
     let names = Array.from(new Set(state.emanet.entries.map(x => x.who)));
     setHTML('em-who-list', names.map(n => `<option value="${esc(n)}">`).join(''));
-    let last = state.emanet.entries.length ? state.emanet.entries[state.emanet.entries.length - 1].who : 'Babam';
+    setHTML('em-unit', EM_ORDER.map(u => `<option value="${u}">${EM_UNITS[u].label}</option>`).join(''));
+    let lastE = state.emanet.entries.length ? state.emanet.entries[state.emanet.entries.length - 1] : null;
     setText('em-title', e ? 'Kaydı düzenle' : (opts.kind === 'out' ? 'Ödeme / iade kaydı' : 'Emanet aldım'));
-    setVal('em-who', e ? e.who : last);
+    setVal('em-who', e ? e.who : (lastE ? lastE.who : 'Babam'));
     setVal('em-kind', e ? e.kind : (opts.kind || 'in'));
     setVal('em-date', e ? e.date : todayISO());
-    setVal('em-gram', e && e.gram ? toDecStr(e.gram) : '');
-    setVal('em-tl', e && e.tl ? toMoneyStr(e.tl) : '');
-    setVal('em-price', e && e.gram && e.tl ? toDecStr(Math.round(e.tl / e.gram * 100) / 100) : '');
+    setVal('em-unit', e ? e.unit : (lastE ? lastE.unit : 'tam'));
+    setVal('em-qty', e && e.qty ? toDecStr(e.qty) : '');
+    setVal('em-price', e && e.price ? toMoneyStr(e.price) : '');
+    setVal('em-tl', e && e.tl && e.unit !== 'tl' ? toMoneyStr(e.tl) : '');
     setVal('em-note', e ? e.note : '');
+    onEmanetUnitChange();
     openModalEl('emanet-modal');
 }
+function onEmanetUnitChange() {
+    let u = getVal('em-unit') || 'tam', def = EM_UNITS[u];
+    setText('em-qty-label', def.qty);
+    setText('em-price-label', def.price || 'Birim fiyatı (₺)');
+    let w = document.getElementById('em-value-wrap'); if (w) w.classList.toggle('hidden', u === 'tl');
+    let q = document.getElementById('em-qty'); if (q) q.dataset.fmt = u === 'tl' ? 'money' : 'dec';
+}
 function onEmanetInput(src) {
-    let g = parseDec(getVal('em-gram')), tl = parseMoney(getVal('em-tl')), pr = parseDec(getVal('em-price'));
-    if (src === 'tl') { if (g > 0 && tl > 0) setVal('em-price', toDecStr(Math.round(tl / g * 100) / 100)); }
-    else if (src === 'gram') { if (g > 0 && tl > 0) setVal('em-price', toDecStr(Math.round(tl / g * 100) / 100)); else if (g > 0 && pr > 0) setVal('em-tl', toMoneyStr(Math.round(g * pr * 100) / 100)); }
-    else if (src === 'price') { if (g > 0 && pr > 0) setVal('em-tl', toMoneyStr(Math.round(g * pr * 100) / 100)); }
+    if (getVal('em-unit') === 'tl') return;
+    let q = parseDec(getVal('em-qty')), pr = parseMoney(getVal('em-price')), tl = parseMoney(getVal('em-tl'));
+    if (src === 'tl') { if (q > 0 && tl > 0) setVal('em-price', toMoneyStr(Math.round(tl / q * 100) / 100)); }
+    else if (q > 0 && pr > 0) setVal('em-tl', toMoneyStr(Math.round(q * pr * 100) / 100));
 }
 function saveEmanet() {
-    let who = getVal('em-who').trim(), kind = getVal('em-kind'), date = getVal('em-date') || todayISO();
-    let g = parseDec(getVal('em-gram')), tl = parseMoney(getVal('em-tl')); if (isNaN(g)) g = 0; if (isNaN(tl)) tl = 0;
+    let who = getVal('em-who').trim(), kind = getVal('em-kind'), date = getVal('em-date') || todayISO(), unit = getVal('em-unit') || 'tam';
+    let qty = unit === 'tl' ? parseMoney(getVal('em-qty')) : parseDec(getVal('em-qty'));
     if (!who) { alert('Kişi adını yazın.'); return; }
-    if (!(g > 0) && !(tl > 0)) { alert('Gram veya tutar girin.'); return; }
-    let data = { who, kind, date, gram: g, tl, note: getVal('em-note').trim() };
+    if (!(qty > 0)) { alert('Miktarı girin.'); return; }
+    let price = 0, tl = 0;
+    if (unit === 'tl') tl = qty;
+    else {
+        price = parseMoney(getVal('em-price')); tl = parseMoney(getVal('em-tl'));
+        if (isNaN(price)) price = 0; if (isNaN(tl)) tl = 0;
+        if (price > 0 && !(tl > 0)) tl = Math.round(qty * price * 100) / 100;
+        if (tl > 0 && !(price > 0)) price = Math.round(tl / qty * 100) / 100;
+    }
+    let data = { who, kind, date, unit, qty, price, tl, note: getVal('em-note').trim() };
     if (emCtx && emCtx.id) { let e = state.emanet.entries.find(x => x.id === emCtx.id); if (e) Object.assign(e, data); }
     else state.emanet.entries.push(Object.assign({ id: Date.now() }, data));
     closeModalEl('emanet-modal'); saveState(); renderView();
 }
 function deleteEmanet(id) { if (confirm('Bu kayıt silinsin mi?')) { state.emanet.entries = state.emanet.entries.filter(x => x.id !== id); saveState(); renderView(); } }
-function saveGoldPrice(v) { state.emanet.goldPrice = v; saveState(); renderView(); }
+function saveEmPrice(u, v) { state.emanet.prices[u] = v; saveState(); renderView(); }
+
 function emanetSummary() {
     let groups = {}, order = [];
     state.emanet.entries.forEach(e => {
         let k = e.who.trim().toLowerCase();
-        if (!groups[k]) { groups[k] = { who: e.who, inTl: 0, inG: 0, outTl: 0, outG: 0 }; order.push(k); }
-        let g = groups[k];
-        if (e.kind === 'in') { g.inTl += e.tl; g.inG += e.gram; } else { g.outTl += e.tl; g.outG += e.gram; }
+        if (!groups[k]) { groups[k] = { who: e.who, entries: [], u: {}, inV: 0, outV: 0 }; order.push(k); }
+        let g = groups[k]; g.entries.push(e);
+        if (!g.u[e.unit]) g.u[e.unit] = { inQ: 0, outQ: 0, inV: 0, outV: 0 };
+        let x = g.u[e.unit];
+        if (e.kind === 'in') { x.inQ += e.qty; x.inV += e.tl; g.inV += e.tl; } else { x.outQ += e.qty; x.outV += e.tl; g.outV += e.tl; }
     });
+    order.forEach(k => groups[k].entries.sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.id - b.id));
     return order.map(k => groups[k]);
 }
 function emanetHTML() {
-    let gp = parseMoney(state.emanet.goldPrice);
     let sums = emanetSummary();
-    let entries = state.emanet.entries.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
-    let totRemG = 0, totRemTl = 0;
+    let present = EM_ORDER.filter(u => u !== 'tl' && state.emanet.entries.some(e => e.unit === u));
+    let priceCard = present.length ? `<div class="card"><div class="card-h"><div><h3>Güncel fiyatlar</h3><div class="sub">Kalan borcun bugünkü TL değerini görmek için elle yaz.</div></div></div>
+        <div class="two">${present.map(u => `<div class="field" style="margin:0"><label>${EM_UNITS[u].price}</label><input class="input" data-fmt="money" inputmode="decimal" value="${esc(state.emanet.prices[u] || '')}" onchange="saveEmPrice('${u}', this.value)"></div>`).join('')}</div></div>` : '';
     let cards = sums.map(s => {
-        let remG = s.inG - s.outG, remTl = s.inTl - s.outTl; totRemG += remG; totRemTl += remTl;
+        let rem = u => (s.u[u] ? s.u[u].inQ - s.u[u].outQ : 0);
+        let remParts = EM_ORDER.filter(u => Math.abs(rem(u)) > 1e-9).map(u => fmtQty(u, rem(u)));
+        let curVal = 0, missing = false;
+        EM_ORDER.forEach(u => {
+            let r = rem(u); if (Math.abs(r) < 1e-9) return;
+            if (u === 'tl') curVal += r; else { let pr = parseMoney(state.emanet.prices[u]); if (pr > 0) curVal += r * pr; else missing = true; }
+        });
+        let unitsText = kind => EM_ORDER.filter(u => s.u[u] && (kind === 'in' ? s.u[u].inQ : s.u[u].outQ) > 0).map(u => fmtQty(u, kind === 'in' ? s.u[u].inQ : s.u[u].outQ)).join(' · ') || '—';
+        let n = 0;
+        let rows = s.entries.map(e => {
+            if (e.kind === 'in') n++;
+            let desc = e.unit === 'tl' ? 'Para' : fmtQty(e.unit, e.qty) + (e.price > 0 ? ' × ' + fmt0(e.price) + ' ₺' : '');
+            let val = e.unit === 'tl' ? fmt0(e.qty) + ' ₺' : (e.tl > 0 ? fmt0(e.tl) + ' ₺' : '—');
+            return `<div class="ledger-row"><div class="nm">${fmtDateY(parseISO(e.date))} ${e.kind === 'in' ? badge('Aldım #' + n, 'b-orange') : badge('Ödedim', 'b-green')}
+                <div class="sub">${esc(desc)}${e.note ? ' · ' + esc(e.note) : ''}</div></div>
+                <div class="row-gap" style="flex-wrap:nowrap"><b>${val}</b><button class="icon-btn" onclick="openEmanetModal({id:${e.id}})">✏️</button><button class="icon-btn danger" onclick="deleteEmanet(${e.id})">✕</button></div></div>`;
+        }).join('');
         return `<div class="card"><div class="card-h"><h3>${esc(s.who)}</h3></div>
             <div class="mini-grid">
-                <div class="mini span2"><div class="l">Kalan borç</div><div class="v amber" style="font-size:24px">${fmtGram(remG)} gr</div>
-                    <div class="sub">${gp > 0 ? 'Bugünkü değeri: <b>' + fmt0(remG * gp) + ' ₺</b>' : 'Gram altın fiyatını girersen bugünkü TL değeri görünür'}</div></div>
-                <div class="mini"><div class="l">Aldığım</div><div class="v">${fmtGram(s.inG)} gr</div><div class="sub">${fmt0(s.inTl)} ₺</div></div>
-                <div class="mini"><div class="l">Ödediğim</div><div class="v">${fmtGram(s.outG)} gr</div><div class="sub">${fmt0(s.outTl)} ₺</div></div>
-                <div class="mini span2"><div class="l">Ortalama alış fiyatı</div><div class="v">${s.inG > 0 && s.inTl > 0 ? fmt0(s.inTl / s.inG) + ' ₺ / gr' : '—'}</div></div>
-            </div></div>`;
+                <div class="mini span2"><div class="l">Kalan borç</div><div class="v amber" style="font-size:22px">${remParts.length ? remParts.join(' · ') : 'Borç yok'}</div>
+                    <div class="sub">${remParts.length ? (missing ? 'Güncel fiyatları girersen bugünkü TL değeri görünür' : 'Bugünkü değeri: <b>' + fmt0(curVal) + ' ₺</b>') : ''}</div></div>
+                <div class="mini"><div class="l">Aldığım (alındığı gün sayılan)</div><div class="v">${fmt0(s.inV)} ₺</div><div class="sub">${unitsText('in')}</div></div>
+                <div class="mini"><div class="l">Ödediğim</div><div class="v">${fmt0(s.outV)} ₺</div><div class="sub">${unitsText('out')}</div></div>
+            </div>
+            <div class="sec-title" style="margin:16px 2px 8px">Kayıtlar (eskiden yeniye)</div>${rows}</div>`;
     }).join('');
     return `<div class="wrap stack">
-        <div class="page-h"><div><h2>Emanet</h2><p>Başkalarından aldığın emanet / borçları takip et. Portföyle ve kasayla ilgisi yok, yalnızca bu bölümde görünür.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
+        <div class="page-h"><div><h2>Emanet</h2><p>Başkalarından tam altın, gram altın veya para olarak aldıklarını tek tek kaydet. Portföyle ve kasayla ilgisi yok.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
             <div class="row-gap"><button class="btn" onclick="openEmanetModal({kind:'out'})">Ödedim</button><button class="btn btn-violet" onclick="openEmanetModal({kind:'in'})">＋ Aldım</button></div></div>
-        <div class="card row-between"><div><b>Güncel gram altın fiyatı</b><div class="sub">Kalan gramın bugünkü TL değerini görmek için elle yaz.</div></div>
-            <input class="input" style="width:170px" data-fmt="money" inputmode="decimal" placeholder="₺ / gr" value="${esc(state.emanet.goldPrice)}" onchange="saveGoldPrice(this.value)"></div>
-        ${sums.length > 1 ? `<div class="card row-between"><b>Toplam kalan (tüm kişiler)</b><b class="amber">${fmtGram(totRemG)} gr${gp > 0 ? ' · ' + fmt0(totRemG * gp) + ' ₺' : ''}</b></div>` : ''}
-        ${cards ? `<div class="grid cols-2" style="align-items:start">${cards}</div>` : '<div class="card empty">Henüz emanet kaydı yok. "＋ Aldım" ile ilk kaydı ekle.</div>'}
-        ${entries.length ? `<div class="sec-title">Kayıtlar (${entries.length})</div>${entries.map(e => `<div class="ledger-row"><div class="nm">${esc(e.who)} ${badge(e.kind === 'in' ? 'Aldım' : 'Ödedim', e.kind === 'in' ? 'b-orange' : 'b-green')}
-            <div class="sub">${fmtDateY(parseISO(e.date))}${e.tl ? ' · ' + fmt0(e.tl) + ' ₺' : ''}${e.gram && e.tl ? ' · ' + fmt0(e.tl / e.gram) + ' ₺/gr' : ''}${e.note ? ' · ' + esc(e.note) : ''}</div></div>
-            <div class="row-gap" style="flex-wrap:nowrap"><b>${e.gram ? fmtGram(e.gram) + ' gr' : fmt0(e.tl) + ' ₺'}</b><button class="icon-btn" onclick="openEmanetModal({id:${e.id}})">✏️</button><button class="icon-btn danger" onclick="deleteEmanet(${e.id})">✕</button></div></div>`).join('')}` : ''}
+        ${priceCard}
+        ${cards ? `<div class="grid cols-2" style="align-items:start">${cards}</div>` : '<div class="card empty">Henüz emanet kaydı yok. "＋ Aldım" ile ilk kaydı ekle (ör. Eylül: 6 tam altın, tanesi 43.500 ₺).</div>'}
     </div>`;
 }
 function exportEmanetCSV() {
-    downloadCSV(`emanet-${todayISO()}.csv`, [['Kişi', 'Tür', 'Tarih', 'Gram', 'Tutar (TL)', 'Not']].concat(state.emanet.entries.map(e => [e.who, e.kind === 'in' ? 'Aldım' : 'Ödedim', e.date, numTR(e.gram), numTR(e.tl), e.note])));
+    downloadCSV(`emanet-${todayISO()}.csv`, [['Kişi', 'Tür', 'Tarih', 'Birim', 'Miktar', 'Birim fiyat (TL)', 'Değer (TL)', 'Not']].concat(state.emanet.entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(e => [e.who, e.kind === 'in' ? 'Aldım' : 'Ödedim', e.date, EM_UNITS[e.unit] ? EM_UNITS[e.unit].label : e.unit, numTR(e.qty), numTR(e.price), numTR(e.tl), e.note])));
 }
 
 // =====================================================
