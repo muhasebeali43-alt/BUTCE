@@ -318,6 +318,13 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
   <div class="sheet-head"><h3 id="fund-modal-title">Portföy bakiyesi ekle</h3><button class="icon-btn" onclick="closeModalEl('fund-modal')">✕</button></div>
   <div class="field"><label>Tarih</label><input type="date" id="f-date" class="input"></div>
   <div class="field"><label>Güncel portföy bakiyesi (₺)</label><input id="f-balance" class="input" data-fmt="money" inputmode="decimal"></div>
+  <div id="f-flow-wrap">
+    <div class="two">
+      <div class="field"><label>Bu tarihte fona yatırdığım (₺)</label><input id="f-in" class="input" data-fmt="money" inputmode="decimal" placeholder="Yoksa boş"></div>
+      <div class="field"><label>Bu tarihte fondan çektiğim (₺)</label><input id="f-out" class="input" data-fmt="money" inputmode="decimal" placeholder="Yoksa boş"></div>
+    </div>
+    <div class="hint" style="margin:-6px 0 12px">Fon sattıysan çektiğin tutarı yaz. Gelir/gider sayılmaz; yalnızca portföyü ve kârı doğru hesaplar.</div>
+  </div>
   <button class="btn btn-violet w-full" onclick="saveFundBalance()">Kaydet</button>
 </div></div>
 
@@ -341,6 +348,19 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
   </div>
   <div class="field"><label>Not (isteğe bağlı)</label><input id="em-note" class="input" placeholder="Örn: İlk alım"></div>
   <button class="btn btn-violet w-full" onclick="saveEmanet()">Kaydet</button>
+</div></div>
+
+<div id="fundmove-modal" class="modal"><div class="sheet">
+  <div class="sheet-head"><h3 id="fm-title">Fon hareketi</h3><button class="icon-btn" onclick="closeModalEl('fundmove-modal')">✕</button></div>
+  <div class="two">
+    <div class="field"><label>Tür</label><select id="fm-kind" class="input"><option value="in">Fona yatırdım</option><option value="out">Fondan çektim (sattım)</option></select></div>
+    <div class="field"><label>Tarih</label><input type="date" id="fm-date" class="input"></div>
+  </div>
+  <div class="field"><label>Tutar (₺)</label><input id="fm-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0" onkeydown="if(event.key==='Enter') saveFundMove()"></div>
+  <div class="field"><label>Not (isteğe bağlı)</label><input id="fm-note" class="input" placeholder="Örn: Para lazım oldu"></div>
+  <label class="check hidden" id="fm-keep-wrap"><input type="checkbox" id="fm-keep" checked><span>Anaparayı bu çekim için zaten düşürmüştüm; anapara aynı kalsın</span></label>
+  <div class="hint" style="margin:-4px 0 14px">Bu kayıt gelir veya gider sayılmaz; yalnızca portföyü ve kârı hesaplar.</div>
+  <button class="btn btn-violet w-full" onclick="saveFundMove()">Kaydet</button>
 </div></div>
 
 <div id="fundsetup-modal" class="modal"><div class="sheet">
@@ -395,7 +415,7 @@ let currentTab = 'home';
 
 const DEBT_TYPES = ['Kredi Kartı', 'Kredi', 'Taksit', 'Fatura', 'Kira', 'Diğer'];
 const INCOME_TYPES = ['Maaş', 'Kira Geliri', 'Ek Gelir', 'Diğer'];
-const TX_CATS = { Gelir: ['Gelir', 'Faiz / Getiri', 'Fondan Çek'], Gider: ['Gider', 'Fon Yatırımı'] };
+const TX_CATS = { Gelir: ['Gelir', 'Faiz / Getiri'], Gider: ['Gider'] };
 
 // =====================================================
 // YARDIMCILAR
@@ -582,6 +602,7 @@ function normalizeState() {
     if (!state.debts) state.debts = [];
     if (!state.incomes) state.incomes = [];
     if (!state.fundCalcs) state.fundCalcs = [];
+    if (!state.fundMoves) state.fundMoves = [];
     if (!state.settings) state.settings = {};
     if (state.settings.openingBalance === undefined) state.settings.openingBalance = 0;
     if (state.settings.autoLedger === undefined) state.settings.autoLedger = (state.settings.autoDebtExpense !== undefined ? state.settings.autoDebtExpense : true);
@@ -605,6 +626,24 @@ function normalizeState() {
     state.debts.forEach(d => { if (d.count === undefined) d.count = 1; if (d.payDay === undefined) d.payDay = 0; if (d.lastPaid === undefined) d.lastPaid = ''; if (d.paid === undefined) d.paid = 0; });
     migrateV2();
     reconcileV3();
+    migrateFundMoves();
+}
+function monthStartISO(mStr) {
+    let p = String(mStr).split(' '), mi = months.indexOf(p[0]);
+    return (p[1] || '2026') + '-' + String((mi < 0 ? 0 : mi) + 1).padStart(2, '0') + '-01';
+}
+// Fona yatırım / fondan çekim hareketleri artık gelir-gider kaydı değil: portföy hareketlerine taşınır
+function migrateFundMoves() {
+    if (state.v4) return;
+    state.v4 = true; needsSave = true;
+    let keep = [];
+    state.transactions.forEach(t => {
+        if (t.category === 'Fon Yatırımı' || t.category === 'Fondan Çek') {
+            let d = t.id > 1e12 ? toISO(new Date(t.id)) : monthStartISO(t.date);
+            state.fundMoves.push({ id: t.id, date: d, kind: t.category === 'Fon Yatırımı' ? 'in' : 'out', amount: t.amount, note: t.name || '' });
+        } else keep.push(t);
+    });
+    state.transactions = keep;
 }
 
 let lastCloudStamp = 0, cloudHadData = false;
@@ -705,21 +744,25 @@ function ledgerStats(mStr) {
     });
     return st;
 }
+// Portföy: bakiye güncellemeleri + yatırım/çekim hareketleri (gelir-giderden bağımsız).
+// Aynı gün içinde yatırım/çekim, o günün bakiye güncellemesinden ÖNCE sayılır.
 function portfolioInfo() {
     let ev = [];
-    (state.funds.history || []).forEach(h => ev.push({ type: 'update', time: h.id, val: h.balance }));
-    state.transactions.filter(t => t.category === 'Fon Yatırımı' || t.category === 'Fondan Çek').forEach(t => ev.push({ type: t.category === 'Fon Yatırımı' ? 'invest' : 'withdraw', time: t.id, val: t.amount }));
-    ev.sort((a, b) => a.time - b.time);
-    let expected = 0, cur = 0, lastProfit = 0, hasUpdate = false;
-    for (let e of ev) {
-        if (e.type === 'update') { lastProfit = hasUpdate ? e.val - expected : (expected > 0 ? e.val - expected : 0); hasUpdate = true; cur = e.val; expected = e.val; }
-        else if (e.type === 'invest') { cur += e.val; expected += e.val; }
-        else { cur -= e.val; expected -= e.val; }
-    }
-    let principal = (state.funds.principal !== undefined ? state.funds.principal : 761167)
-        + state.transactions.filter(t => t.category === 'Fon Yatırımı').reduce((a, b) => a + b.amount, 0)
-        - state.transactions.filter(t => t.category === 'Fondan Çek').reduce((a, b) => a + b.amount, 0);
-    return { fonTotal: cur, gunlukKar: lastProfit, principal, toplamKar: cur - principal };
+    (state.funds.history || []).forEach(h => ev.push({ t: 'snap', date: h.date || '', id: h.id, bal: h.balance }));
+    (state.fundMoves || []).forEach(m => ev.push({ t: 'move', date: m.date || '', id: m.id, kind: m.kind, amt: m.amount }));
+    ev.sort((a, b) => a.date.localeCompare(b.date) || (a.t === 'move' ? 0 : 1) - (b.t === 'move' ? 0 : 1) || a.id - b.id);
+    let cur = 0, flowAcc = 0, prev = null, lastProfit = 0, last = null;
+    ev.forEach(e => {
+        if (e.t === 'move') { let d = e.kind === 'in' ? e.amt : -e.amt; cur += d; flowAcc += d; return; }
+        if (prev) { lastProfit = e.bal - cur; last = { from: prev, to: e, flows: flowAcc }; }
+        else { lastProfit = cur > 0 ? e.bal - cur : 0; }
+        cur = e.bal; flowAcc = 0; prev = e;
+    });
+    let moves = state.fundMoves || [];
+    let principal = (state.funds.principal !== undefined ? state.funds.principal : 0)
+        + moves.filter(m => m.kind === 'in').reduce((a, m) => a + m.amount, 0)
+        - moves.filter(m => m.kind === 'out').reduce((a, m) => a + m.amount, 0);
+    return { fonTotal: cur, gunlukKar: lastProfit, principal, toplamKar: cur - principal, last };
 }
 
 function prevMonth() { activeMonthIndex--; if (activeMonthIndex < 0) { activeMonthIndex = 11; activeYear--; } renderView(); }
@@ -1531,53 +1574,117 @@ function earnTabHTML() {
 // PORTFÖY (fon bakiyesi takibi)
 // =====================================================
 let editingHistoryId = null;
-function openPrincipalModal() { setVal('p-amount', toMoneyStr(state.funds.principal !== undefined ? state.funds.principal : 761167)); openModalEl('principal-modal'); }
+function openPrincipalModal() { setVal('p-amount', toMoneyStr(state.funds.principal !== undefined ? state.funds.principal : 0)); openModalEl('principal-modal'); }
 function savePrincipal() { let a = parseMoney(getVal('p-amount')); if (!isNaN(a)) { state.funds.principal = a; saveState(); closeModalEl('principal-modal'); renderView(); } }
 function openFundSetup() { setVal('fs-principal', ''); setVal('fs-balance', ''); setVal('fs-date', todayISO()); openModalEl('fundsetup-modal'); }
 function saveFundSetup() {
     let p = parseMoney(getVal('fs-principal')), b = parseMoney(getVal('fs-balance')), d = getVal('fs-date') || todayISO();
     if (isNaN(p) || isNaN(b) || p < 0 || b < 0) { alert('Anapara ve güncel bakiyeyi girin.'); return; }
-    // Kayıtlı fona yatırım/çekim hareketleri zaten anaparaya eklendiği için başlangıç değerinden düşülür
-    let moved = state.transactions.filter(t => t.category === 'Fon Yatırımı').reduce((a, t) => a + t.amount, 0) - state.transactions.filter(t => t.category === 'Fondan Çek').reduce((a, t) => a + t.amount, 0);
+    // Kayıtlı yatırım/çekim hareketleri anaparaya zaten eklendiği için başlangıç değerinden düşülür
+    let moved = state.fundMoves.filter(m => m.kind === 'in').reduce((a, m) => a + m.amount, 0) - state.fundMoves.filter(m => m.kind === 'out').reduce((a, m) => a + m.amount, 0);
     state.funds.principal = p - moved;
     state.funds.history.push({ id: Date.now(), date: d, balance: b });
     closeModalEl('fundsetup-modal'); saveState(); renderView();
 }
-function openFundModal() { editingHistoryId = null; setText('fund-modal-title', 'Portföy bakiyesi ekle'); setVal('f-date', todayISO()); setVal('f-balance', ''); openModalEl('fund-modal'); }
+function openFundModal() {
+    editingHistoryId = null;
+    setText('fund-modal-title', 'Portföy bakiyesi ekle');
+    setVal('f-date', todayISO()); setVal('f-balance', ''); setVal('f-in', ''); setVal('f-out', '');
+    let w = document.getElementById('f-flow-wrap'); if (w) w.classList.remove('hidden');
+    openModalEl('fund-modal');
+}
 function editHistory(id) {
     let h = state.funds.history.find(x => x.id === id); if (!h) return;
-    editingHistoryId = id; setText('fund-modal-title', 'Bakiyeyi düzenle'); setVal('f-date', h.date); setVal('f-balance', toMoneyStr(h.balance)); openModalEl('fund-modal');
+    editingHistoryId = id; setText('fund-modal-title', 'Bakiyeyi düzenle'); setVal('f-date', h.date); setVal('f-balance', toMoneyStr(h.balance));
+    let w = document.getElementById('f-flow-wrap'); if (w) w.classList.add('hidden');
+    openModalEl('fund-modal');
 }
 function saveFundBalance() {
     let dt = getVal('f-date'), amt = parseMoney(getVal('f-balance'));
     if (!dt || isNaN(amt)) { alert('Tarih ve bakiyeyi girin.'); return; }
     if (editingHistoryId) { let h = state.funds.history.find(x => x.id === editingHistoryId); if (h) { h.date = dt; h.balance = amt; } editingHistoryId = null; }
-    else state.funds.history.push({ id: Date.now(), date: dt, balance: amt });
-    saveState(); closeModalEl('fund-modal'); renderView();
+    else {
+        let fin = parseMoney(getVal('f-in')), fout = parseMoney(getVal('f-out'));
+        let t = Date.now();
+        if (fin > 0) state.fundMoves.push({ id: t, date: dt, kind: 'in', amount: fin, note: 'Bakiye güncellemesiyle' });
+        if (fout > 0) state.fundMoves.push({ id: t + 1, date: dt, kind: 'out', amount: fout, note: 'Bakiye güncellemesiyle' });
+        state.funds.history.push({ id: t + 2, date: dt, balance: amt });
+    }
+    closeModalEl('fund-modal'); saveState(); renderView();
 }
 function deleteHistory(id) { if (confirm('Geçmişten silinsin mi?')) { state.funds.history = state.funds.history.filter(h => h.id !== id); saveState(); renderView(); if (document.getElementById('log-modal').classList.contains('open')) openLogModal(); } }
 function openLogModal() {
-    setHTML('log-list', [...state.funds.history].reverse().map(h => `<div class="ledger-row"><div><b>${esc(h.date)}</b><div class="sub">${fmt0(h.balance)} ₺</div></div>
+    setHTML('log-list', [...state.funds.history].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).map(h => `<div class="ledger-row"><div><b>${esc(h.date)}</b><div class="sub">${fmt0(h.balance)} ₺</div></div>
         <div class="row-gap"><button class="btn btn-sm" onclick="closeModalEl('log-modal');editHistory(${h.id})">Düzenle</button><button class="btn btn-sm btn-danger" onclick="deleteHistory(${h.id})">Sil</button></div></div>`).join('') || '<div class="empty">Kayıt yok.</div>');
     openModalEl('log-modal');
 }
+
+// ---- Fon yatırım / çekim hareketleri (gelir-gider sayılmaz) ----
+let fmCtx = null;
+function openFundMoveModal(opts) {
+    opts = opts || {};
+    let m = opts.id ? state.fundMoves.find(x => x.id === opts.id) : null;
+    fmCtx = { id: m ? m.id : null, keep: !!opts.keep };
+    setText('fm-title', m ? 'Hareketi düzenle' : (opts.kind === 'out' ? 'Fondan çektim' : 'Fona yatırdım'));
+    setVal('fm-kind', m ? m.kind : (opts.kind || 'in'));
+    setVal('fm-date', m ? m.date : (opts.date || todayISO()));
+    setVal('fm-amount', m ? toMoneyStr(m.amount) : (opts.amount ? toMoneyStr(opts.amount) : ''));
+    setVal('fm-note', m ? m.note : (opts.note || ''));
+    let kw = document.getElementById('fm-keep-wrap'); if (kw) kw.classList.toggle('hidden', !opts.keep);
+    let kc = document.getElementById('fm-keep'); if (kc) kc.checked = true;
+    openModalEl('fundmove-modal');
+}
+function saveFundMove() {
+    let kind = getVal('fm-kind'), date = getVal('fm-date') || todayISO(), amt = parseMoney(getVal('fm-amount'));
+    if (isNaN(amt) || amt <= 0) { alert('Geçerli bir tutar girin.'); return; }
+    let data = { kind, date, amount: amt, note: getVal('fm-note').trim() };
+    if (fmCtx && fmCtx.id) { let m = state.fundMoves.find(x => x.id === fmCtx.id); if (m) Object.assign(m, data); }
+    else {
+        state.fundMoves.push(Object.assign({ id: Date.now() }, data));
+        let kc = document.getElementById('fm-keep');
+        if (fmCtx && fmCtx.keep && kc && kc.checked) state.funds.principal += (kind === 'out' ? amt : -amt);   // gösterilen anapara değişmesin
+    }
+    closeModalEl('fundmove-modal'); saveState(); renderView();
+}
+function deleteFundMove(id) { if (confirm('Bu hareket silinsin mi?')) { state.fundMoves = state.fundMoves.filter(m => m.id !== id); saveState(); renderView(); } }
+
+// İki bakiye güncellemesi arasında büyük düşüş var ama çekim kaydı yoksa uyar
+function detectUnrecordedDrop() {
+    let snaps = state.funds.history.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.id - b.id);
+    if (snaps.length < 2) return null;
+    let A = snaps[snaps.length - 2], B = snaps[snaps.length - 1];
+    if (!(A.balance > 0) || B.balance > A.balance * 0.8) return null;
+    let hasOut = state.fundMoves.some(m => m.kind === 'out' && (m.date || '') > (A.date || '') && (m.date || '') <= (B.date || ''));
+    return hasOut ? null : { from: A, to: B, diff: Math.round(A.balance - B.balance) };
+}
+function recordDropAsWithdraw() {
+    let d = detectUnrecordedDrop(); if (!d) return;
+    openFundMoveModal({ kind: 'out', amount: d.diff, date: d.to.date, note: 'Fon satışı', keep: true });
+}
+
 function portfolioHTML() {
     if (fundSub === 'emanet') return emanetHTML();
-    let pf = portfolioInfo();
-    let recent = (state.funds.history || []).slice().reverse().slice(0, 6);
+    let pf = portfolioInfo(), drop = detectUnrecordedDrop();
+    let recent = (state.funds.history || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 6);
+    let moves = state.fundMoves.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
+    let lastSub = pf.last ? `${fmtDate(parseISO(pf.last.from.date))}: ${fmt0(pf.last.from.bal)} ₺ → ${fmtDate(parseISO(pf.last.to.date))}: ${fmt0(pf.last.to.bal)} ₺${pf.last.flows ? ' · ' + (pf.last.flows < 0 ? 'çekim' : 'yatırım') + ' ' + fmt0(Math.abs(pf.last.flows)) + ' ₺ hariç' : ''}` : 'Henüz iki bakiye girişi yok';
     return `<div class="wrap stack">
-        <div class="page-h"><div><h2>Portföy</h2><p>Fon portföyünün güncel bakiyesi ve kâr takibi.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
-            <div class="row-gap"><button class="btn" onclick="openFundSetup()">⚙️ Kur / başlangıç</button><button class="btn" onclick="openTxModal({type:'Gider',category:'Fon Yatırımı',name:'Fona yatırım'})">Fona yatır</button><button class="btn" onclick="openTxModal({type:'Gelir',category:'Fondan Çek',name:'Fondan çekim'})">Fondan çek</button>
+        <div class="page-h"><div><h2>Portföy</h2><p>Fon portföyünün güncel bakiyesi ve kâr takibi. Yatırım ve çekimler gelir/gider sayılmaz.</p><div style="margin-top:10px">${fundTabsHTML()}</div></div>
+            <div class="row-gap"><button class="btn" onclick="openFundSetup()">⚙️ Kur / başlangıç</button><button class="btn" onclick="openFundMoveModal({kind:'in'})">Fona yatır</button><button class="btn" onclick="openFundMoveModal({kind:'out'})">Fondan çek</button>
             <button class="btn btn-violet" onclick="openFundModal()">📝 Bakiyeyi güncelle</button></div></div>
         <div class="grid stats">
             <div class="card"><div class="row-between"><div class="title">Güncel bakiye</div><button class="icon-btn" onclick="openPrincipalModal()" title="Anaparayı düzenle">✏️</button></div><div class="value violet">${fmt0(pf.fonTotal)} ₺</div></div>
-            <div class="card"><div class="title">Son güncellemedeki kâr</div><div class="value ${pf.gunlukKar >= 0 ? 'green' : 'red'}">${pf.gunlukKar >= 0 ? '+' : ''}${fmt0(pf.gunlukKar)} ₺</div></div>
-            <div class="card"><div class="title">Toplam kâr</div><div class="value ${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺</div><div class="sub">Anapara: ${fmt0(pf.principal)} ₺</div></div>
+            <div class="card"><div class="title">Son güncellemedeki kâr</div><div class="value ${pf.gunlukKar >= 0 ? 'green' : 'red'}">${pf.gunlukKar >= 0 ? '+' : ''}${fmt0(pf.gunlukKar)} ₺</div><div class="sub">${lastSub}</div></div>
+            <div class="card"><div class="title">Toplam kâr</div><div class="value ${pf.toplamKar >= 0 ? 'green' : 'red'}">${pf.toplamKar >= 0 ? '+' : ''}${fmt0(pf.toplamKar)} ₺</div><div class="sub">Anapara (net yatırılan): ${fmt0(pf.principal)} ₺</div></div>
         </div>
-        ${(state.funds.history || []).length === 0 ? `<div class="notice"><span>📌 Portföy bakiyesi girilmemiş. <b>Kur / başlangıç</b> ile anaparanı ve güncel bakiyeni gir; sonra "Bakiyeyi güncelle" ile takip et, yatırım ve çekimleri "Fona yatır / Fondan çek" ile kaydet.</span><button class="btn btn-sm btn-violet" onclick="openFundSetup()">Kur</button></div>` : ''}
+        ${drop ? `<div class="notice"><span>📌 <b>${fmtDate(parseISO(drop.to.date))}</b> tarihinde bakiye ${fmt0(drop.from.balance)} ₺ → ${fmt0(drop.to.balance)} ₺ düşmüş, ama çekim kaydı yok. Fon sattıysan çekimi kaydet; "son güncellemedeki kâr" doğru çıksın.</span>
+            <button class="btn btn-sm btn-violet" onclick="recordDropAsWithdraw()">Çekimi kaydet</button></div>` : ''}
+        ${(state.funds.history || []).length === 0 ? `<div class="notice"><span>📌 Portföy bakiyesi girilmemiş. <b>Kur / başlangıç</b> ile anaparanı ve güncel bakiyeni gir; sonra "Bakiyeyi güncelle" ile takip et.</span><button class="btn btn-sm btn-violet" onclick="openFundSetup()">Kur</button></div>` : ''}
         <div class="card"><div class="card-h"><h3>Bakiye geçmişi</h3><button class="btn btn-sm" onclick="openLogModal()">Hepsini gör</button></div>
             ${recent.length === 0 ? '<div class="empty">Henüz bakiye girilmemiş.</div>' : recent.map(h => `<div class="ledger-row"><div><b>${esc(h.date)}</b><div class="sub">Bakiye ${fmt0(h.balance)} ₺</div></div>
             <div class="row-gap"><button class="btn btn-sm" onclick="editHistory(${h.id})">Düzenle</button><button class="icon-btn danger" onclick="deleteHistory(${h.id})">✕</button></div></div>`).join('')}</div>
+        ${moves.length ? `<div class="card"><div class="card-h"><h3>Yatırım / çekim kayıtları</h3></div>${moves.map(m => `<div class="ledger-row"><div class="nm">${esc(m.date)} ${m.kind === 'in' ? badge('Yatırdım', 'b-green') : badge('Çektim', 'b-orange')}<div class="sub">${esc(m.note || '')}</div></div>
+            <div class="row-gap" style="flex-wrap:nowrap"><b class="${m.kind === 'in' ? 'green' : 'orange'}">${m.kind === 'in' ? '+' : '-'}${fmt0(m.amount)} ₺</b><button class="icon-btn" onclick="openFundMoveModal({id:${m.id}})">✏️</button><button class="icon-btn danger" onclick="deleteFundMove(${m.id})">✕</button></div></div>`).join('')}</div>` : ''}
     </div>`;
 }
 
