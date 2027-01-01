@@ -190,6 +190,15 @@ b{font-weight:700}
 .quick i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:18px;font-weight:800}
 @media(min-width:1024px){.quick button{font-size:13px;padding:18px 8px}.quick i{width:42px;height:42px}}
 
+.sched-rows{max-height:270px;overflow-y:auto;border:1px solid var(--line);border-radius:14px;padding:8px;background:var(--panel2)}
+.sched-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;padding:4px 2px}
+.sched-row span{font-size:13px;font-weight:600}
+.sched-row .input{padding:8px 10px;font-size:14px}
+table.pv{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
+table.pv th,table.pv td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.pv th{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+table.pv select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit}
+
 /* Plan tablosu */
 .plan-wrap{overflow:auto;border:1px solid var(--line);border-radius:18px;background:var(--panel);max-height:calc(100dvh - 260px)}
 table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-content;min-width:100%}
@@ -255,28 +264,48 @@ table.plan{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
 <div id="toast"></div>
 
 <!-- Gelir / Borç kalemi -->
-<div id="item-modal" class="modal"><div class="sheet">
+<div id="item-modal" class="modal"><div class="sheet wide">
   <div class="sheet-head"><h3 id="item-title">Ekle</h3><button class="icon-btn" onclick="closeModalEl('item-modal')">✕</button></div>
   <div class="field"><label>Ad</label><input id="i-name" class="input" placeholder="Örn: Maaş, YKB kart ödemesi"></div>
   <div class="two">
     <div class="field"><label>Tür</label><select id="i-type" class="input"></select></div>
-    <div class="field"><label>Tutar (₺)</label><input id="i-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
+    <div class="field"><label>Ayın kaçında? (1-31)</label><input id="i-day" type="number" min="1" max="31" class="input" placeholder="Örn: 15"></div>
   </div>
-  <div class="hint" id="i-sched-hint" style="margin:-6px 0 12px"></div>
-  <div class="field"><label>Tekrar</label>
-    <select id="i-repeat" class="input" onchange="onItemRepeatChange()">
-      <option value="monthly">Her ay (süresiz)</option>
-      <option value="installment">Taksitli / sınırlı sayıda</option>
-      <option value="once">Tek sefer</option>
-    </select>
+  <div class="two">
+    <div class="field"><label>Tekrar</label>
+      <select id="i-repeat" class="input" onchange="onItemFormChange()">
+        <option value="monthly">Her ay (süresiz)</option>
+        <option value="installment">Taksitli / sınırlı sayıda</option>
+        <option value="once">Tek sefer</option>
+      </select></div>
+    <div class="field"><label id="i-start-label">Başlangıç ayı</label><input id="i-start" type="month" class="input" onchange="onItemFormChange()"></div>
   </div>
   <div id="i-inst-wrap" class="two hidden">
-    <div class="field"><label>Toplam taksit sayısı</label><input id="i-count" type="number" min="1" class="input" placeholder="12"></div>
-    <div class="field"><label>Şimdiye kadar ödenen / gelen</label><input id="i-paid" type="number" min="0" class="input" placeholder="0"></div>
+    <div class="field"><label>Toplam taksit sayısı</label><input id="i-count" type="number" min="2" class="input" placeholder="12" oninput="onItemFormChange()"></div>
+    <div class="field" id="i-paid-field"><label>Şimdiye kadar ödenen / gelen</label><input id="i-paid" type="number" min="0" class="input" placeholder="0"></div>
   </div>
-  <div class="field"><label>Ayın kaçında? (1-31)</label><input id="i-day" type="number" min="1" max="31" class="input" placeholder="Örn: 15"><div class="hint">Günü şimdi bilmiyorsan boş bırakabilir, sonra girebilirsin.</div></div>
+  <div id="i-mode-wrap" class="field"><label>Tutar</label>
+    <div class="seg"><button type="button" id="i-mode-fixed" onclick="setItemMode('fixed')">Her ay aynı</button><button type="button" id="i-mode-var" onclick="setItemMode('var')">Her ay farklı</button></div></div>
+  <div id="i-fixed-wrap" class="field"><label>Tutar (₺)</label><input id="i-amount" class="input" data-fmt="money" inputmode="decimal" placeholder="0"></div>
+  <div id="i-var-wrap" class="hidden field">
+    <div class="row-between" style="margin-bottom:8px"><label style="margin:0">Aylık tutarlar</label>
+      <div class="row-gap"><button type="button" class="btn btn-sm" onclick="schedCopyFirst()">İlkini hepsine yaz</button><button type="button" id="i-more" class="btn btn-sm" onclick="schedMore()">＋ 6 ay</button></div></div>
+    <div id="i-sched-rows" class="sched-rows"></div>
+    <div class="hint" id="i-var-hint"></div>
+  </div>
   <label class="check"><input type="checkbox" id="i-donethis"><span id="i-done-label">Bu ay tamamlandı</span></label>
   <button class="btn btn-primary w-full" onclick="saveItem()">Kaydet</button>
+</div></div>
+
+<!-- Excel'den plan yapıştır -->
+<div id="plan-modal" class="modal"><div class="sheet wide">
+  <div class="sheet-head"><h3>Excel'den plan yapıştır</h3><button class="icon-btn" onclick="closeModalEl('plan-modal')">✕</button></div>
+  <div class="hint" style="margin:-6px 0 12px">Excel'de tabloyu seç (kalem adı, gün ve aylık tutarlar), kopyala ve aşağıya yapıştır. Eksi (−) tutarlar gider, artı tutarlar gelir sayılır. Ay başlıkları ve "KALAN" satırı yok sayılır.</div>
+  <div class="field"><label>Tablodaki ilk ay</label><input type="month" id="pi-start" class="input" onchange="onPlanPasteInput()"></div>
+  <div class="field"><label>Tabloyu buraya yapıştır</label><textarea id="pi-text" class="input" rows="6" oninput="onPlanPasteInput()" placeholder="MAAŞ    3    45.000,00    60.000,00 ..." style="font-family:monospace;font-size:12px;resize:vertical"></textarea></div>
+  <div id="pi-preview"></div>
+  <div class="field"><label>Ne yapılsın?</label><select id="pi-mode" class="input"><option value="replace">Mevcut gelir ve ödeme kalemlerini bu tabloyla değiştir</option><option value="add">Mevcutlara ekle (aynı adlı kalemlerin yerine geçer)</option></select></div>
+  <button class="btn btn-primary w-full" id="pi-apply" onclick="applyPlanImport()" disabled>İçe aktar</button>
 </div></div>
 
 <!-- Plan hücresi -->
@@ -794,14 +823,23 @@ function itemActive(it) {
     return it.count === 0 || it.paid < it.count;
 }
 function doneThisMonth(it) { return it.lastPaid === curKey(); }
+function startOffset(it) { if (!it.start) return 0; let ym = ymFromKey(it.start); return monthsFromNow(ym[0], ym[1]); }
 function hasOcc(it) {
     if (it.sched) return amountFor(it, curKey()) > 0;
+    if (startOffset(it) > 0) return false;
     if (it.count === 0) return true;
     return (it.paid - (doneThisMonth(it) ? 1 : 0)) < it.count;
 }
 function isPending(it) { return hasOcc(it) && !doneThisMonth(it); }
 function sumMonthly(list) { let ck = curKey(); return list.reduce((a, x) => a + amountFor(x, ck), 0); }
-function itemRemaining(it) { return (it.sched || it.count === 0) ? 0 : Math.max(0, it.count - it.paid) * it.monthly; }
+function itemRemaining(it) {
+    if (it.sched) {
+        if (it.repeatLast) return 0;
+        let ck = curKey(), skip = doneThisMonth(it);
+        return Object.keys(it.sched).filter(k => skip ? k > ck : k >= ck).reduce((a, k) => a + it.sched[k], 0);
+    }
+    return it.count === 0 ? 0 : Math.max(0, it.count - it.paid) * it.monthly;
+}
 function curAmount(it) {
     if (!it.sched) return it.monthly;
     let ck = curKey(), a = amountFor(it, ck);
@@ -815,10 +853,12 @@ function curAmount(it) {
 function occAmount(it, k) {
     let n = new Date(), sm = shiftYM(n.getFullYear(), n.getMonth(), k);
     if (it.sched) return amountFor(it, keyOfYM(sm[0], sm[1]));
-    if (it.count === 0) return it.monthly;
+    let so = startOffset(it);
+    if (it.count === 0) return k >= so ? it.monthly : 0;
     let s = doneThisMonth(it) ? 1 : 0, r = Math.max(0, it.count - it.paid);
-    if (k >= s && k < s + r) return it.monthly;
-    if (k === 0 && s === 1) return it.monthly;
+    let first = Math.max(s, so);
+    if (k >= first && k < first + r) return it.monthly;
+    if (k === 0 && s === 1 && so <= 0) return it.monthly;
     return 0;
 }
 function nextOccInfo(it) {
@@ -898,62 +938,136 @@ function undoItem(kind, id) {
 }
 
 // ---------- Kalem ekle / düzenle ----------
-let itemCtx = null;
+let itemCtx = null, itemMode = 'fixed', schedDraft = {}, schedMonths = 12;
+function schedRowKeys() {
+    let repeat = getVal('i-repeat'), sk = getVal('i-start') || curKey();
+    if (!/^\d{4}-\d{2}$/.test(sk)) sk = curKey();
+    let n;
+    if (repeat === 'installment') { let c = parseInt(getVal('i-count'), 10); n = c >= 2 ? Math.min(60, c) : 0; }
+    else n = schedMonths;
+    let ym = ymFromKey(sk), keys = [];
+    for (let i = 0; i < n; i++) { let sm = shiftYM(ym[0], ym[1], i); keys.push(keyOfYM(sm[0], sm[1])); }
+    return keys;
+}
+function buildSchedRows() {
+    let keys = schedRowKeys(), repeat = getVal('i-repeat');
+    setHTML('i-sched-rows', keys.length ? keys.map(k => { let ym = ymFromKey(k); return `<div class="sched-row"><span>${mStrOf(ym[0], ym[1])}</span><input class="input" data-fmt="money" inputmode="decimal" value="${esc(schedDraft[k] || '')}" oninput="schedDraft['${k}']=this.value" placeholder="—"></div>`; }).join('') : '<div class="hint">Önce toplam taksit sayısını gir.</div>');
+    let more = document.getElementById('i-more'); if (more) more.classList.toggle('hidden', repeat === 'installment');
+    setText('i-var-hint', repeat === 'monthly' ? 'Son satırdaki tutar sonraki aylarda da devam eder. Boş bıraktığın ayda ödeme/gelir olmaz.' : 'Boş bıraktığın ayda ödeme/gelir olmaz.');
+}
+function refreshItemForm() {
+    let repeat = getVal('i-repeat');
+    if (repeat === 'once') itemMode = 'fixed';
+    let show = (id, on) => { let el = document.getElementById(id); if (el) el.classList.toggle('hidden', !on); };
+    show('i-inst-wrap', repeat === 'installment');
+    show('i-paid-field', itemMode === 'fixed');
+    show('i-mode-wrap', repeat !== 'once');
+    show('i-fixed-wrap', itemMode === 'fixed');
+    show('i-var-wrap', itemMode === 'var');
+    setText('i-start-label', repeat === 'once' ? 'Hangi ay?' : 'Başlangıç ayı');
+    let bf = document.getElementById('i-mode-fixed'), bv = document.getElementById('i-mode-var');
+    if (bf) bf.className = itemMode === 'fixed' ? 'on' : '';
+    if (bv) bv.className = itemMode === 'var' ? 'on' : '';
+    if (itemMode === 'var') buildSchedRows();
+}
+function onItemFormChange() { refreshItemForm(); }
+function setItemMode(m) {
+    itemMode = m;
+    if (m === 'var') {   // sabit tutar yazılmışsa satırları onunla doldur
+        let amt = parseMoney(getVal('i-amount'));
+        if (amt > 0) schedRowKeys().forEach(k => { if (!schedDraft[k]) schedDraft[k] = toMoneyStr(amt); });
+    }
+    refreshItemForm();
+}
+function schedCopyFirst() {
+    let keys = schedRowKeys(); if (!keys.length) return;
+    let v = schedDraft[keys[0]] || '';
+    keys.forEach(k => { schedDraft[k] = v; });
+    buildSchedRows();
+}
+function schedMore() { schedMonths += 6; buildSchedRows(); }
+
 function openItemModal(kind, id) {
     let it = id ? coll(kind).find(x => x.id === id) : null;
-    itemCtx = { kind, id: id || null };
+    itemCtx = { kind, id: id || null, pastSched: {} };
     let types = kind === 'in' ? INCOME_TYPES : DEBT_TYPES;
     setText('item-title', (it ? 'Düzenle: ' : (kind === 'in' ? 'Gelir ekle' : 'Borç / ödeme ekle')));
     setHTML('i-type', types.map(t => `<option value="${t}">${t}</option>`).join(''));
     setVal('i-name', it ? it.name : '');
     setVal('i-type', it ? it.type : types[0]);
-    let amtEl = document.getElementById('i-amount');
-    setVal('i-amount', it ? toMoneyStr(curAmount(it)) : '');
-    if (amtEl) amtEl.readOnly = !!(it && it.sched);
-    setText('i-sched-hint', it && it.sched ? 'Bu kalemin tutarı aylara göre değişiyor; tutarları Plan sekmesinde hücreye dokunarak düzenle.' : '');
-    let repeat = !it ? 'monthly' : ((it.sched || it.count === 0) ? 'monthly' : (it.count === 1 ? 'once' : 'installment'));
-    setVal('i-repeat', repeat);
-    let rep = document.getElementById('i-repeat'); if (rep) rep.disabled = !!(it && it.sched);
-    setVal('i-count', it && !it.sched && it.count > 1 ? it.count : '');
-    setVal('i-paid', it && !it.sched && it.count > 1 ? it.paid : '0');
     setVal('i-day', it && it.payDay ? it.payDay : '');
+    schedDraft = {}; schedMonths = 12; itemMode = 'fixed';
+    let repeat = 'monthly', startKey = curKey(), count = '', paid = '0';
+    if (it && it.sched) {
+        itemMode = 'var';
+        let pos = Object.keys(it.sched).filter(k => it.sched[k] > 0).sort();
+        let ck = curKey();
+        startKey = pos.find(k => k >= ck) || ck;
+        Object.keys(it.sched).forEach(k => { if (k < startKey) itemCtx.pastSched[k] = it.sched[k]; else if (it.sched[k] > 0) schedDraft[k] = toMoneyStr(it.sched[k]); });
+        let lastKey = pos.length ? pos[pos.length - 1] : startKey;
+        let sy = ymFromKey(startKey), ly = ymFromKey(lastKey), span = Math.max(1, (ly[0] - sy[0]) * 12 + (ly[1] - sy[1]) + 1);
+        if (it.repeatLast) { repeat = 'monthly'; schedMonths = Math.max(12, span); }
+        else { repeat = 'installment'; count = Math.max(2, span); }
+    } else if (it) {
+        repeat = it.count === 0 ? 'monthly' : (it.count === 1 ? 'once' : 'installment');
+        startKey = it.start || curKey();
+        if (repeat === 'installment') { count = it.count; paid = it.paid; }
+    }
+    setVal('i-repeat', repeat);
+    setVal('i-start', startKey);
+    setVal('i-count', count); setVal('i-paid', paid);
+    setVal('i-amount', it ? toMoneyStr(curAmount(it)) : '');
     let chk = document.getElementById('i-donethis'); if (chk) chk.checked = it ? doneThisMonth(it) : false;
     setText('i-done-label', kind === 'in' ? 'Bu ayın geliri geldi (yukarıdaki sayıya dahil)' : 'Bu ayın ödemesi yapıldı (yukarıdaki sayıya dahil)');
-    onItemRepeatChange();
+    refreshItemForm();
     openModalEl('item-modal');
-}
-function onItemRepeatChange() {
-    let w = document.getElementById('i-inst-wrap');
-    if (w) w.classList.toggle('hidden', getVal('i-repeat') !== 'installment');
 }
 function saveItem() {
     if (!itemCtx) return;
     let kind = itemCtx.kind, list = coll(kind);
     let it = itemCtx.id ? list.find(x => x.id === itemCtx.id) : null;
-    let name = getVal('i-name').trim(), type = getVal('i-type'), amount = it && it.sched ? it.monthly : parseMoney(getVal('i-amount'));
-    let repeat = it && it.sched ? 'monthly' : getVal('i-repeat');
+    let name = getVal('i-name').trim(), type = getVal('i-type');
     let dayRaw = getVal('i-day').trim(), day = dayRaw === '' ? 0 : parseInt(dayRaw, 10);
-    if (!name || isNaN(amount) || amount <= 0) { alert('Ad ve tutarı girin.'); return; }
+    let repeat = getVal('i-repeat'), startKey = getVal('i-start') || curKey();
+    if (!/^\d{4}-\d{2}$/.test(startKey)) startKey = curKey();
+    let mode = repeat === 'once' ? 'fixed' : itemMode;
+    if (!name) { alert('Ad girin.'); return; }
     if (isNaN(day) || day < 0 || day > 31) { alert('Gün 1 ile 31 arasında olmalı.'); return; }
-    let count = 0, paid = 0;
-    if (repeat === 'once') count = 1;
-    else if (repeat === 'installment') {
-        count = parseInt(getVal('i-count'), 10); paid = parseInt(getVal('i-paid'), 10);
-        if (isNaN(paid)) paid = 0;
-        if (isNaN(count) || count < 2) { alert('Taksit sayısı en az 2 olmalı.'); return; }
-        if (paid < 0 || paid > count) { alert('Ödenen sayı 0 ile toplam taksit arasında olmalı.'); return; }
+    let data = { name, type, payDay: day };
+    if (mode === 'fixed') {
+        let amount = parseMoney(getVal('i-amount'));
+        if (isNaN(amount) || amount <= 0) { alert('Tutarı girin.'); return; }
+        let count = 0, paid = it && !it.sched ? it.paid : 0;
+        if (repeat === 'once') { count = 1; paid = Math.min(paid, 1); }
+        else if (repeat === 'installment') {
+            count = parseInt(getVal('i-count'), 10); paid = parseInt(getVal('i-paid'), 10);
+            if (isNaN(paid)) paid = 0;
+            if (isNaN(count) || count < 2) { alert('Taksit sayısı en az 2 olmalı.'); return; }
+            if (paid < 0 || paid > count) { alert('Ödenen sayı 0 ile toplam taksit arasında olmalı.'); return; }
+        }
+        if (startKey > curKey()) paid = 0;
+        Object.assign(data, { monthly: amount, count, paid, start: startKey > curKey() ? startKey : null, sched: null, repeatLast: null });
+    } else {
+        let keys = schedRowKeys();
+        if (!keys.length) { alert('Toplam taksit sayısını girin.'); return; }
+        let sched = Object.assign({}, itemCtx.pastSched || {});
+        keys.forEach(k => { let a = parseMoney(schedDraft[k]); if (a > 0) sched[k] = a; });
+        let pos = Object.keys(sched).filter(k => sched[k] > 0).sort();
+        if (!pos.length) { alert('En az bir ayın tutarını girin.'); return; }
+        let ck = curKey();
+        Object.assign(data, { sched, repeatLast: repeat === 'monthly', count: 0, paid: it ? it.paid : 0, monthly: sched[pos.find(k => k >= ck) || pos[pos.length - 1]], start: null });
     }
     let chk = document.getElementById('i-donethis'); let done = chk ? chk.checked : false;
+    let put = obj => Object.keys(data).forEach(k => { if (data[k] === null) delete obj[k]; else obj[k] = data[k]; });
     if (it) {
         let wasDone = doneThisMonth(it);
-        it.name = name; it.type = type; it.payDay = day;
-        if (!it.sched) {
-            it.monthly = amount; it.count = count;
-            it.paid = repeat === 'installment' ? paid : (repeat === 'once' ? Math.min(it.paid, 1) : it.paid);
-        }
+        put(it);
         if (done) it.lastPaid = curKey(); else if (wasDone) it.lastPaid = '';
     } else {
-        list.push({ id: Date.now(), name, type, monthly: amount, count, paid: repeat === 'once' ? (done ? 1 : 0) : paid, payDay: day, lastPaid: done ? curKey() : '' });
+        let obj = { id: Date.now(), lastPaid: done ? curKey() : '', paid: 0, count: 0, monthly: 0 };
+        put(obj);
+        if (repeat === 'once' && done) obj.paid = 1;
+        list.push(obj);
     }
     closeModalEl('item-modal'); saveState(); renderView();
 }
@@ -968,7 +1082,6 @@ let cellCtx = null;
 function openCellModal(kind, id, key) {
     let it = coll(kind).find(x => x.id === id);
     if (!it) return;
-    if (!it.sched && it.count > 1) { alert('Taksitli kalemlerin tutarı sabittir. Tutarı değiştirmek için kalemi düzenleyin.'); return; }
     cellCtx = { kind, id, key };
     let ym = ymFromKey(key), k = monthsFromNow(ym[0], ym[1]);
     let cur = occAmount(it, k);
@@ -984,6 +1097,7 @@ function convertToSched(it) {
     it.sched = s;
     it.repeatLast = it.count === 0;
     it.count = 0;
+    delete it.start;
 }
 function saveCell() {
     if (!cellCtx) return;
@@ -1128,8 +1242,9 @@ function homeHTML() {
 function itemCard(kind, it) {
     let inc = kind === 'in', act = itemActive(it), dn = doneThisMonth(it);
     let left = (act && it.payDay > 0) ? daysUntil(nextOcc(it)) : null;
-    let meta = it.sched ? 'Aylık plan' : (it.count === 0 ? 'Her ay' : (it.count === 1 ? 'Tek sefer' : `${it.paid}/${it.count} ${inc ? 'kez geldi' : 'taksit ödendi'}`));
+    let meta = it.sched ? ('Aylık plan' + (it.repeatLast ? '' : (() => { let ks = Object.keys(it.sched).filter(k => it.sched[k] > 0).sort(); if (!ks.length) return ''; let ym = ymFromKey(ks[ks.length - 1]); return ' · son: ' + mStrOf(ym[0], ym[1]); })())) : (it.count === 0 ? 'Her ay' : (it.count === 1 ? 'Tek sefer' : `${it.paid}/${it.count} ${inc ? 'kez geldi' : 'taksit ödendi'}`));
     let progress = (!it.sched && it.count > 1) ? `<div class="bar" style="margin:2px 0"><i style="width:${Math.min(100, it.paid / it.count * 100)}%;background:${inc ? 'var(--green)' : 'var(--orange)'}"></i></div>` : '';
+    let startBadge = (!it.sched && startOffset(it) > 0) ? badge('Başlangıç: ' + (() => { let ym = ymFromKey(it.start); return mStrOf(ym[0], ym[1]); })(), 'b-blue') : '';
     let dayBadge = it.payDay > 0 ? badge(`Ayın ${it.payDay}. günü`, 'b-blue') : badge('Gün girilmedi', 'b-amber');
     let stateBadge = '';
     if (!act) stateBadge = badge('Tamamlandı', 'b-green');
@@ -1145,7 +1260,7 @@ function itemCard(kind, it) {
         <div class="item-top"><div><div class="item-name">${esc(it.name)}</div><div class="sub">${esc(it.type)} · ${meta}</div></div>
             <div class="item-amount ${inc ? 'green' : 'red'}">${fmt0(curAmount(it))} ₺</div></div>
         ${progress}${extra}${nextAmt}
-        <div class="row-gap">${dayBadge}${stateBadge}</div>
+        <div class="row-gap">${dayBadge}${startBadge}${stateBadge}</div>
         <div class="item-foot"><span></span><div class="row-gap">${actions}</div></div>
     </div>`;
 }
@@ -1163,7 +1278,7 @@ function itemsTabHTML(kind) {
         <div class="card"><div class="title">${isCur ? 'Bu ay gelen kalem' : 'Aktif kalem'}</div><div class="value">${isCur ? doneN + ' / ' + occ.length : act.length}</div></div>` : `
         <div class="card"><div class="title">${aStr} ödemeler</div><div class="value red">${fmt0(mt.gider)} ₺</div></div>
         <div class="card"><div class="title">${isCur ? 'Bu ay ödenen kalem' : 'Aktif kalem'}</div><div class="value">${isCur ? doneN + ' / ' + occ.length : act.length}</div></div>
-        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz ve planlı kalemler hariç</div></div>`;
+        <div class="card"><div class="title">Kalan taksit borcu</div><div class="value">${fmt0(act.reduce((a, x) => a + itemRemaining(x), 0))} ₺</div><div class="sub">Süresiz kalemler hariç</div></div>`;
     return `<div class="wrap stack">
         <div class="page-h"><div><h2>${inc ? 'Gelirler' : 'Borçlar & ödemeler'}</h2><p>${inc ? 'Maaş ve düzenli gelirlerini, geleceği günle birlikte ekle.' : 'Kart, kredi, taksit, fatura ve tüm giderlerin burada; ödeme gününü gir, geri sayım ana sayfada görünsün.'}</p></div>
             <div class="row-gap"><button class="btn" onclick="openTxModal({type:'${inc ? 'Gelir' : 'Gider'}'})">⚡ Hızlı kayıt</button><button class="btn btn-primary" onclick="openItemModal('${kind}')">＋ ${inc ? 'Gelir ekle' : 'Borç / ödeme ekle'}</button></div></div>
@@ -1190,7 +1305,9 @@ function planHTML() {
     all.forEach(it => {
         if (it.sched) Object.keys(it.sched).forEach(key => { if (it.sched[key] > 0) { let ym = ymFromKey(key); let d = monthsFromNow(ym[0], ym[1]); if (d > maxK) maxK = d; } });
     });
+    all.forEach(it => { if (!it.sched && it.count > 1) maxK = Math.max(maxK, Math.max(0, startOffset(it)) + (it.count - it.paid) + (doneThisMonth(it) ? 1 : 0)); });
     maxK = Math.min(maxK, 35);
+    while (startK < maxK && !all.some(it => occAmount(it, startK) > 0)) startK++;
     let cols = [];
     for (let k = startK; k <= maxK; k++) { let sm = shiftYM(y, m, k); cols.push({ k, y: sm[0], m: sm[1], key: keyOfYM(sm[0], sm[1]) }); }
     let head = `<tr><th class="s1">Kalem</th><th class="s2">Gün</th>${cols.map(c => `<th class="${c.k === 0 ? 'curcol' : ''}">${months[c.m]}<small>${c.y}</small></th>`).join('')}</tr>`;
@@ -1217,7 +1334,7 @@ function planHTML() {
     let finishedNote = curFinished ? `<div class="row-between"><div class="hint" style="margin:0">${curFinished && !planShowDone ? mStrOf(y, m) + ' tamamlandığı için gizlendi.' : mStrOf(y, m) + ' tamamlandı (gösteriliyor).'}</div><button class="btn btn-sm" onclick="togglePlanDone()">${planShowDone ? 'Biten ayı gizle' : 'Biten ayı göster'}</button></div>` : '';
     return `<div class="wrap stack">
         <div class="page-h"><div><h2>Aylık plan</h2><p>Kalemlerin ay ay tutarları. Hücreye dokunup o ayın tutarını, kalem adına dokunup adı ve günü değiştirebilirsin.</p></div>
-            <div class="row-gap"><button class="btn" onclick="openItemModal('in')">＋ Gelir</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme</button></div></div>
+            <div class="row-gap"><button class="btn" onclick="openPlanImport()">📥 Excel'den yapıştır</button><button class="btn" onclick="openItemModal('in')">＋ Gelir</button><button class="btn btn-primary" onclick="openItemModal('debt')">＋ Borç / ödeme</button></div></div>
         ${finishedNote}
         ${hasAny ? `<div class="plan-wrap"><table class="plan"><thead>${head}</thead><tbody>${body}</tbody></table></div>
         <div class="hint">Yeşil ✓ = bu ay tamamlandı. Geçmiş aylar otomatik gizlenir; bir ayın tüm kalemleri tamamlanınca o ay da gizlenir.</div>` : '<div class="card empty">Plan boş. Gelir ve ödeme kalemleri ekledikçe tablo dolar. Yedek dosyan varsa Ayarlar → "Yedekten geri yükle".</div>'}
@@ -1816,6 +1933,114 @@ function emanetHTML() {
 }
 function exportEmanetCSV() {
     downloadCSV(`emanet-${todayISO()}.csv`, [['Kişi', 'Tür', 'Tarih', 'Birim', 'Miktar', 'Birim fiyat (TL)', 'Değer (TL)', 'Not']].concat(state.emanet.entries.slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(e => [e.who, e.kind === 'in' ? 'Aldım' : 'Ödedim', e.date, EM_UNITS[e.unit] ? EM_UNITS[e.unit].label : e.unit, numTR(e.qty), numTR(e.price), numTR(e.tl), e.note])));
+}
+
+// =====================================================
+// EXCEL'DEN PLAN YAPIŞTIR
+// =====================================================
+let planImportItems = [];
+function openPlanImport() {
+    setVal('pi-text', '');
+    let n = new Date(), sm = shiftYM(n.getFullYear(), n.getMonth(), 1);
+    setVal('pi-start', keyOfYM(sm[0], sm[1]));
+    planImportItems = [];
+    setHTML('pi-preview', '');
+    let b = document.getElementById('pi-apply'); if (b) b.disabled = true;
+    openModalEl('plan-modal');
+}
+function parseXlNum(s) {
+    s = String(s === undefined || s === null ? '' : s).trim().replace(/\s/g, '').replace(/₺|TL/gi, '');
+    if (s === '' || s === '-') return 0;
+    let neg = /^-/.test(s) || /^\(.*\)$/.test(s);
+    s = s.replace(/[()\-+]/g, '');
+    if (!/^[\d.,]+$/.test(s)) return NaN;
+    let v = parseFloat(s.replace(/\./g, '').replace(',', '.'));
+    if (isNaN(v)) return NaN;
+    return neg ? -v : v;
+}
+function prettyName(n) {
+    n = n.trim();
+    if (n.length <= 3) return n.toLocaleUpperCase('tr');
+    return n.charAt(0).toLocaleUpperCase('tr') + n.slice(1).toLocaleLowerCase('tr');
+}
+function inferType(kind, name) {
+    if (kind === 'in') return /maaş|maas/i.test(name) ? 'Maaş' : 'Diğer';
+    if (/kira/i.test(name)) return 'Kira';
+    if (/kart|enpara|ykb|teb|garanti|akbank|ziraat|iş\s?bank|isbank|qnb|deniz|halk|vakıf|yapı kredi|papara/i.test(name)) return 'Kredi Kartı';
+    return 'Diğer';
+}
+function parsePlanText(text, startKey) {
+    let ym = ymFromKey(startKey), rows = [];
+    String(text).split(/\r?\n/).forEach(line => {
+        if (!line.trim()) return;
+        let cells = line.split('\t');
+        let name = (cells[0] || '').trim();
+        if (!name || /^(kalan|toplam|net|tarih|gelir|gider|kümülatif|kumulatif)/i.test(name)) return;
+        let amtStart = 1, day = 0;
+        if (cells.length > 1 && /^\d{1,2}$/.test((cells[1] || '').trim()) && +cells[1] >= 1 && +cells[1] <= 31) { day = +cells[1]; amtStart = 2; }
+        let vals = cells.slice(amtStart).map(parseXlNum);
+        if (!vals.some(v => v !== 0 && !isNaN(v))) return;   // sayı yoksa (başlık satırı vb.)
+        rows.push({ name, day, vals });
+    });
+    let width = rows.reduce((m, r) => Math.max(m, r.vals.length), 0);   // tablonun son sütunu
+    let dupCount = {}; rows.forEach(r => { let k = r.name.toLowerCase(); dupCount[k] = (dupCount[k] || 0) + 1; });
+    let dupSeen = {};
+    return rows.map(r => {
+        let neg = r.vals.filter(v => v < 0).length, pos = r.vals.filter(v => v > 0).length;
+        let sched = {}, first = null, last = null;
+        r.vals.forEach((v, i) => {
+            let a = Math.abs(isNaN(v) ? 0 : v);
+            if (a > 0) { let sm = shiftYM(ym[0], ym[1], i), key = keyOfYM(sm[0], sm[1]); sched[key] = a; if (first === null) first = key; last = key; }
+        });
+        let lastVal = r.vals.length >= width ? r.vals[width - 1] : 0;
+        let k = r.name.toLowerCase(), nm = prettyName(r.name);
+        if (dupCount[k] > 1) { dupSeen[k] = (dupSeen[k] || 0) + 1; nm += r.day ? ' (' + r.day + ')' : ' ' + dupSeen[k]; }
+        return { name: nm, day: r.day, kind: neg >= pos ? 'debt' : 'in', sched, repeatLast: !isNaN(lastVal) && lastVal !== 0, first, last, months: Object.keys(sched).length };
+    });
+}
+function onPlanPasteInput() {
+    let sk = getVal('pi-start');
+    if (!/^\d{4}-\d{2}$/.test(sk)) { planImportItems = []; setHTML('pi-preview', '<div class="hint">Tablodaki ilk ayı seç.</div>'); let b0 = document.getElementById('pi-apply'); if (b0) b0.disabled = true; return; }
+    planImportItems = parsePlanText(getVal('pi-text'), sk);
+    renderPlanPreview();
+}
+function setPlanKind(i, kind) { if (planImportItems[i]) { planImportItems[i].kind = kind; renderPlanPreview(); } }
+function renderPlanPreview() {
+    let b = document.getElementById('pi-apply');
+    if (!planImportItems.length) { setHTML('pi-preview', getVal('pi-text').trim() ? '<div class="hint">Tutar içeren satır bulunamadı. Tabloyu Excel\'den kopyalayıp yapıştırdığından emin ol.</div>' : ''); if (b) b.disabled = true; return; }
+    let lbl = k => { let ym = ymFromKey(k); return mStrOf(ym[0], ym[1]); };
+    let rows = planImportItems.map((x, i) => `<tr><td><b>${esc(x.name)}</b></td><td>${x.day || '—'}</td>
+        <td><select onchange="setPlanKind(${i}, this.value)"><option value="in" ${x.kind === 'in' ? 'selected' : ''}>Gelir</option><option value="debt" ${x.kind === 'debt' ? 'selected' : ''}>Gider</option></select></td>
+        <td>${x.first ? lbl(x.first) : '—'} → ${x.last ? lbl(x.last) : '—'}${x.repeatLast ? ' (devam eder)' : ''}</td><td>${x.first ? fmt0(x.sched[x.first]) + ' ₺' : '—'}</td></tr>`).join('');
+    setHTML('pi-preview', `<div style="overflow-x:auto"><table class="pv"><thead><tr><th>Kalem</th><th>Gün</th><th>Tür</th><th>Aylar</th><th>İlk tutar</th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="hint" style="margin:-6px 0 12px">${planImportItems.length} kalem bulundu (${planImportItems.filter(x => x.kind === 'in').length} gelir, ${planImportItems.filter(x => x.kind === 'debt').length} gider). Türü yanlışsa listeden değiştir.</div>`);
+    if (b) b.disabled = false;
+}
+function applyPlanImport() {
+    if (!planImportItems.length) return;
+    let mode = getVal('pi-mode') || 'replace';
+    let oldAll = state.incomes.concat(state.debts);
+    let findOld = name => oldAll.find(o => o.name.trim().toLowerCase() === name.trim().toLowerCase());
+    let ck = curKey(), seq = 0;
+    let mk = x => {
+        let old = findOld(x.name), pos = Object.keys(x.sched).sort();
+        return {
+            id: old ? old.id : Date.now() + (seq++), name: x.name, type: inferType(x.kind, x.name),
+            monthly: x.sched[pos.find(k => k >= ck) || pos[pos.length - 1]], count: 0, paid: old ? old.paid : 0,
+            payDay: x.day || (old ? old.payDay : 0), lastPaid: old ? old.lastPaid : '', sched: x.sched, repeatLast: x.repeatLast
+        };
+    };
+    let newIn = planImportItems.filter(x => x.kind === 'in'), newDebt = planImportItems.filter(x => x.kind === 'debt');
+    if (mode === 'replace') {
+        if (!confirm(`Mevcut ${state.incomes.length} gelir ve ${state.debts.length} ödeme kalemi silinip bu tablodaki ${planImportItems.length} kalemle değiştirilecek.\n(Hareketler, portföy, emanet ve vadeli hesaplar etkilenmez.)\n\nDevam edilsin mi?`)) return;
+        let inc = newIn.map(mk), deb = newDebt.map(mk);
+        state.incomes = inc; state.debts = deb;
+    } else {
+        newIn.forEach(x => { let o = mk(x); state.incomes = state.incomes.filter(e => e.name.trim().toLowerCase() !== x.name.trim().toLowerCase()); state.incomes.push(o); });
+        newDebt.forEach(x => { let o = mk(x); state.debts = state.debts.filter(e => e.name.trim().toLowerCase() !== x.name.trim().toLowerCase()); state.debts.push(o); });
+    }
+    closeModalEl('plan-modal'); saveState(); renderView();
+    showToast(`${planImportItems.length} kalem plana aktarıldı.`);
 }
 
 // =====================================================
